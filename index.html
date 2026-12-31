@@ -1,0 +1,131 @@
+<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<style>
+*{box-sizing:border-box;margin:0;user-select:none;-webkit-user-select:none;font-family:sans-serif}
+body{overflow:hidden;background:#2e4a25;color:#fff;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+.ui{position:fixed;display:none;gap:6px}
+button{background:#5a371c;color:#fff;border:2px solid #e8c57a;border-radius:10px;padding:8px 12px;font-size:14px}
+#menu{left:0;right:0;bottom:8px;flex-direction:column;align-items:center}
+#shop{display:flex;gap:6px;overflow-x:auto;max-width:100%;padding:0 8px;touch-action:pan-x}
+#shop button{flex:0 0 150px;font-size:12px}
+.on{background:#2f7d32}
+#top{top:8px;right:8px;align-items:center}
+#act{right:10px;bottom:10px;flex-wrap:wrap;justify-content:flex-end;width:230px}
+#act button{width:70px;height:58px;border-radius:30px;padding:2px}
+</style>
+<canvas id="c"></canvas>
+<div class="ui" id="menu"><button id="play" style="font-size:22px;padding:8px 48px">Play</button><div id="shop"></div></div>
+<div class="ui" id="top"><b id="coins"></b><button id="pause">II</button><button id="home">Menu</button></div>
+<div class="ui" id="act"><button id="nest">Nest</button><button id="egg">Egg</button><button id="dig">Dig</button><button id="sp">Skill</button><button id="bite">Bite</button></div>
+<script>
+// name, price, color, speed, damage, description
+const T=[
+['Red ant',0,'#c8321e',150,10,'Balanced starter'],
+['Black ant',5,'#151515',215,10,'Fast, hides in the dark'],
+['Leafcutter ant',30,'#a5622a',145,11,'Farms fungus from leaves'],
+['Weaver ant',100,'#d98b2b',150,13,'Silk leaf traps'],
+['Bullet ant',219,'#3a1f1a',150,40,'Painful sting, small colony'],
+['Fire ant',201,'#ff5a1f',160,14,'Bites burn over time'],
+['Termite colony',500,'#e8d3a0',130,14,'Cheap eggs'],
+['Nasute termite',1900,'#8a5a2b',140,18,'Defensive chemical spray'],
+['Bees',2283,'#f2bd16',210,20,'Flies, 5s sting, nest anywhere'],
+['Paper wasp',10482,'#b5651d',200,28,'Flies, paper nest on trees']];
+const $=id=>document.getElementById(id),c=$('c'),g=c.getContext('2d'),R=Math.random,W=3000;
+let S={coins:0,own:[0],sel:0};
+try{S=JSON.parse(localStorage.colony)||S}catch(e){}
+const save=()=>localStorage.colony=JSON.stringify(S);
+let VW,VH=400,state='menu',me,bugs,trees,water,holes,nest,kids,leaves,t=0,cam={x:0,y:0},joy=null,msg='',mt=0;
+function size(){VW=VH*innerWidth/innerHeight;c.width=VW*2;c.height=VH*2}
+onresize=size;size();
+const say=s=>{msg=s;mt=2.5},D=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),fly=()=>!(me&&me.wet>0)&&(S.sel>7||!!(me&&!me.marked));
+function spawn(){let big=R()<.25,b={big,x:R()*W,y:R()*W,r:big?24:10,max:big?150+R()*100:20+R()*15,a:R()*7,burn:0,poison:0,slow:0,stun:0,cd:0};
+ if(me&&D(b,me)<400)b.x=(b.x+900)%W;b.hp=b.max;return b}
+function start(){me={x:W/2,y:W/2,hp:100,a:0,cd:0,sp:0};
+ trees=Array.from({length:45},()=>({x:R()*W,y:R()*W,r:45+R()*45})).filter(o=>D(o,me)>180);
+ water=Array.from({length:22},(_,i)=>({x:R()*W,y:R()*W,r:i<4?150+R()*90:25+R()*45})).filter(o=>D(o,me)>o.r+80);
+ bugs=Array.from({length:55},spawn);holes=[];kids=[];nest=null;leaves=0;show('play');say('Drag the left side to move')}
+function show(s){state=s;$('menu').style.display=s=='menu'?'flex':'none';
+ $('top').style.display=$('act').style.display=s=='menu'?'none':'flex';joy=null;shop()}
+function shop(){$('shop').innerHTML='';T.forEach((a,i)=>{let b=document.createElement('button'),o=S.own.includes(i);
+ b.innerHTML=`<b style="color:${i==1?'#aaa':a[2]}">${a[0]}</b><br>${a[5]}<br>${S.sel==i?'Selected':o?'Select':a[1].toLocaleString()+' DNA'}`;
+ if(S.sel==i)b.className='on';
+ b.onclick=()=>{if(!o){if(S.coins<a[1])return alertMsg(a[1]-S.coins);S.coins-=a[1];S.own.push(i)}S.sel=i;save();shop()};$('shop').appendChild(b)})}
+const alertMsg=n=>say('You need '+n+' more DNA coins');
+function hit(b,d){b.hp-=d;if(b.hp<=0&&!b.dead){b.dead=1;let n=b.big?13+(R()*28|0):1+(R()*12|0);S.coins+=n;save();say('+'+n+' DNA')}}
+function bite(){if(me.cd>0)return;me.cd=.45;for(let b of bugs)if(D(b,me)<b.r+30){hit(b,T[S.sel][4]);
+ if(S.sel==4)b.stun=1.5;if(S.sel==5)b.burn=4;if(S.sel==8)b.poison=5}}
+function skill(){if(me.sp>0)return say('Skill is recharging');let s=S.sel,near=r=>bugs.filter(b=>D(b,me)<r);me.sp=6;
+ if(s==2){if(trees.some(o=>D(o,me)<o.r+35)){leaves++;me.sp=1;say('Leaf collected. Fungus farm size '+leaves)}else{me.sp=0;say('Go to a tree to cut leaves')}}
+ else if(s==3){near(130).forEach(b=>b.slow=6);say('Silk trap!')}
+ else if(s==7){near(150).forEach(b=>{hit(b,60);b.slow=4});me.spray=.5}
+ else if(s==1){me.dash=2;say('Dash!')}
+ else{near(70).forEach(b=>hit(b,T[s][4]*2));say('Power strike')}}
+$('nest').onclick=()=>{let tree=trees.some(o=>D(o,me)<o.r+40);
+ if(S.sel==9&&!tree)return say('Paper wasps nest only on trees');
+ if(!fly()&&water.some(o=>D(o,me)<o.r))return say('Too wet to nest here');
+ nest={x:me.x,y:me.y};say('Nest placed. Stay near it to heal')};
+$('egg').onclick=()=>{let s=S.sel,cost=s==6||s==7?4:10,max=s==4?3:8;
+ if(!nest||D(nest,me)>80)return say('Stand at your nest to lay eggs');
+ if(kids.length>=max)return say('Colony is full');
+ if(S.coins<cost)return alertMsg(cost-S.coins);
+ S.coins-=cost;save();kids.push({x:nest.x,y:nest.y,a:0});say('A worker hatched')};
+$('dig').onclick=()=>{if(water.some(o=>D(o,me)<o.r))return say('You can’t dig in water');
+ if(holes.some(o=>D(o,me)<30))return say('Already dug here');
+ holes.push({x:me.x,y:me.y});if(R()<.2){S.coins++;save();say('Found 1 DNA')}};
+$('bite').onclick=bite;$('sp').onclick=skill;$('play').onclick=start;
+$('home').onclick=()=>show('menu');$('pause').onclick=()=>state=state=='play'?'pause':'play';
+c.onpointerdown=e=>{if(state=='play'&&e.clientX<innerWidth/2)joy={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0}};
+onpointermove=e=>{if(joy&&e.pointerId==joy.id){let x=e.clientX-joy.x,y=e.clientY-joy.y,l=Math.max(50,Math.hypot(x,y));joy.dx=x/l;joy.dy=y/l}};
+onpointerup=onpointercancel=e=>{if(joy&&e.pointerId==joy.id)joy=null};
+function move(o,dx,dy){o.x=Math.max(0,Math.min(W,o.x+dx));o.y=Math.max(0,Math.min(W,o.y+dy))}
+const dark=()=>t%90>55;
+function update(dt){t+=dt;me.cd-=dt;me.sp-=dt;me.dash-=dt;me.spray-=dt;
+ let v=T[S.sel][3]*(me.dash>0?1.8:1)*(!fly()&&water.some(o=>D(o,me)<o.r)?.45:1);
+ if(joy&&(joy.dx||joy.dy)){me.a=Math.atan2(joy.dy,joy.dx);let ox=me.x,oy=me.y;move(me,joy.dx*v*dt,joy.dy*v*dt);
+  if(!fly()&&trees.some(o=>D(o,me)<o.r*.4)){me.x=ox;me.y=oy}}
+ if(nest&&D(nest,me)<80)me.hp=Math.min(100,me.hp+(8+leaves)*dt);
+ if(leaves&&(me.farm=(me.farm||0)+dt*Math.min(leaves,10))>60){me.farm=0;S.coins++;save();say('Fungus farm: +1 DNA')}
+ for(let b of bugs){b.cd-=dt;b.slow-=dt;b.stun-=dt;
+  if(b.burn>0){b.burn-=dt;hit(b,6*dt)}if(b.poison>0){b.poison-=dt;hit(b,8*dt)}
+  if(b.stun>0)continue;
+  let d=D(b,me),see=d<(S.sel==1&&dark()?45:160);
+  if(see)b.a=Math.atan2(me.y-b.y,me.x-b.x);else if(R()<dt)b.a=R()*7;
+  let s=(b.big?55:75)*(b.slow>0?.3:1)*dt;move(b,Math.cos(b.a)*s,Math.sin(b.a)*s);
+  if(d<b.r+14&&b.cd<=0){b.cd=1;me.hp-=b.big?14:5}}
+ bugs=bugs.map(b=>b.dead?spawn():b);
+ if(me.hp<=0){let h=nest||{x:W/2,y:W/2};me.x=h.x;me.y=h.y;me.hp=100;say('You fainted and woke up at home')}}
+function oval(x,y,rx,ry,col){g.fillStyle=col;g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fill()}
+function ant(x,y,a,s,col,wing){g.save();g.translate(x,y);g.rotate(a);g.scale(s,s);
+ g.strokeStyle=col=='#151515'?'#444':'#2a120a';g.lineWidth=2;g.beginPath();
+ for(let i of[-5,0,5])for(let k of[-1,1]){g.moveTo(i,0);g.lineTo(i*2,k*13)}
+ g.moveTo(13,-3);g.lineTo(22,-9);g.moveTo(13,3);g.lineTo(22,9);g.stroke();
+ oval(-12,0,10,7,col);oval(0,0,6,5,col);oval(11,0,7,6,col);
+ if(wing){oval(-6,-10,11,5,'#fff9');oval(-6,10,11,5,'#fff9')}g.restore()}
+function text(s,x,y,n){g.fillStyle='#fff';g.font='bold '+n+'px sans-serif';g.textAlign='center';g.fillText(s,x,y)}
+function draw(){g.setTransform(2,0,0,2,0,0);
+ if(state=='menu'){g.fillStyle='#355c2c';g.fillRect(0,0,VW,VH);
+  text('COLONY',VW/2,55,44);let x=VW/2;
+  g.fillStyle='#4a2c15';g.fillRect(x-85,180,14,65);g.fillRect(x+71,180,14,65);oval(x,180,125,30,'#8b5a2b');
+  ant(x,148,-.25,3,T[S.sel][2],S.sel>7);text(T[S.sel][0],x,230,16);text(S.coins+' DNA coins',VW-90,30,16)}
+ else{cam.x=me.x-VW/2;cam.y=me.y-VH/2;g.fillStyle='#d9b772';g.fillRect(0,0,VW,VH);g.save();g.translate(-cam.x,-cam.y);
+  g.fillStyle='#537a38';g.fillRect(0,0,W,W*.55);
+  for(let o of water){oval(o.x,o.y,o.r,o.r,'#3f8fc4');oval(o.x-o.r*.2,o.y-o.r*.2,o.r*.4,o.r*.2,'#8cc7e8')}
+  for(let o of holes)oval(o.x,o.y,18,13,'#4a2c15');
+  if(nest){oval(nest.x,nest.y,34,26,S.sel==9?'#c9c2b0':'#8b5a2b');oval(nest.x,nest.y,10,8,'#2b180b')}
+  if(leaves&&nest)for(let i=0;i<Math.min(leaves,10);i++)oval(nest.x-30+i*7,nest.y+30,4,6,'#e8e4d0');
+  for(let b of bugs){ant(b.x,b.y,b.a,b.r/14,b.big?'#4b2a63':'#3e6b2a');
+   g.fillStyle='#000';g.fillRect(b.x-b.r,b.y-b.r-12,b.r*2,4);g.fillStyle=b.burn>0?'#f80':'#e33';g.fillRect(b.x-b.r,b.y-b.r-12,b.r*2*Math.max(0,b.hp/b.max),4)}
+  for(let k of kids)ant(k.x,k.y,k.a,.7,T[S.sel][2],fly());
+  if(me.spray>0)oval(me.x,me.y,150,150,'#cf58');
+  for(let o of trees){oval(o.x,o.y,o.r*.4,o.r*.4,'#5a371c');oval(o.x,o.y,o.r,o.r,'#1f4d2299')}
+  ant(me.x,me.y,me.a,1.2,T[S.sel][2],fly());g.restore();
+  if(dark()){g.fillStyle='#00103066';g.fillRect(0,0,VW,VH)}
+  g.fillStyle='#000';g.fillRect(10,10,150,12);g.fillStyle='#5d5';g.fillRect(10,10,1.5*Math.max(0,me.hp),12);
+  if(joy)oval(joy.x*VH/innerHeight,joy.y*VH/innerHeight,40,40,'#fff3');
+  if(state=='pause')text('Paused',VW/2,VH/2,40)}
+ if(mt>0)text(msg,VW/2,state=='menu'?85:45,15);$('coins').textContent=S.coins+' DNA'}
+let last=0;
+function loop(n){let dt=Math.min(.05,(n-last)/1000);last=n;mt-=dt;if(state=='play')update(dt);draw();requestAnimationFrame(loop)}
+show('menu');requestAnimationFrame(loop);
+</script>
+<script src="world.js"></script>
