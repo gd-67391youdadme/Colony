@@ -55,14 +55,14 @@ function build(){built=ground;cache=new Map();hero=nestObj=null;heroKey=nestKey=
  let f=add(scene,new X.PlaneGeometry(W,W),new X.MeshStandardMaterial({map:tex,bumpMap:tex,bumpScale:2,roughness:.95}),W/2,0,W/2);f.rotation.x=-Math.PI/2;f.castShadow=false;
  for(let o of rockList){let r=add(scene,rockG,mat('#7b776e',.9,{flatShading:true}),o.x,o.r*.25,o.y,o.r,o.r*.65,o.r*.9);r.rotation.y=o.x;add(scene,ball,mat('#4e7a2c',1),o.x,o.r*.75,o.y,o.r*.55,o.r*.18,o.r*.5)}
  for(let o of water){let w=add(scene,new X.CircleGeometry(o.r,48),mat('#2a6f8c',.03,{transparent:true,opacity:.8,metalness:.6}),o.x,1,o.y);w.rotation.x=-Math.PI/2;w.castShadow=false}
- for(let o of trees){rod(scene,V(o.x,0,o.y),V(o.x,1000,o.y),o.r,mat('#4a2e19',1));for(let i=0;i<6;i++)rod(scene,V(o.x,25,o.y),V(o.x+Math.cos(i)*o.r*2,0,o.y+Math.sin(i)*o.r*2),o.r*.3,mat('#4a2e19',1))}
+ for(let o of trees){add(scene,new X.CylinderGeometry(1,1,1,40),mat('#4a2e19',1),o.x,500,o.y,o.r,1000,o.r);for(let i=0;i<6;i++)rod(scene,V(o.x,25,o.y),V(o.x+Math.cos(i)*o.r*2,0,o.y+Math.sin(i)*o.r*2),o.r*.3,mat('#4a2e19',1))}
  for(let i=0;i<30;i++){let x=R()*W,z=R()*W;if(i<18){rod(scene,V(x,12,z),V(x+110,12,z+R()*80),15,mat('#4a321f',1));add(scene,ball,mat('#557f2e',1),x+50,24,z+20,35,6,12)}else{rod(scene,V(x,0,z),V(x,150,z),12,mat('#8b8073',1));for(let j=0;j<4;j++)rod(scene,V(x,60+j*22,z),V(x+Math.cos(j*2)*55,100+j*25,z+Math.sin(j*2)*55),5,mat('#8b8073',1))}}
  let blade=new X.ConeGeometry(1,1,3),grass=new X.InstancedMesh(blade,mat('#5c8a35',.9),12000),d=new X.Object3D(),cx=0,cz=0;
  for(let i=0;i<12000;i++){if(i%8==0){cx=R()*W;cz=R()*W*.55}d.position.set(cx+R()*24,9,cz+R()*24);d.scale.set(1.5,14+R()*16,1.5);d.rotation.set(R()*.5-.25,0,R()*.5-.25);d.updateMatrix();grass.setMatrixAt(i,d.matrix)}
  grass.receiveShadow=true;scene.add(grass);
  let p=new X.BufferGeometry(),a=new Float32Array(3600);for(let i=0;i<3600;i+=3){a[i]=R()*600-300;a[i+1]=R()*300;a[i+2]=R()*600-300}p.setAttribute('position',new X.BufferAttribute(a,3));rain=new X.Points(p,new X.PointsMaterial({color:0xbbd8ff,size:2}));scene.add(rain);hills(f)}
 function pose(o,x,z,a,moving,fly){o.position.set(x,(state=='menu'?0:surf(x,z))+(o===hero?me.alt||0:o.air||0),z);o.rotation.y=-a;o.wings.visible=fly;if(o.air>2)fly=true;
- o.wings.children.forEach((w,i)=>w.rotation.x=fly&&(o!==hero||me.alt>2)?Math.sin(t*60)*.5*(i?1:-1):0);let up=(o===hero&&me.alt>2)||o.air>2;o.rotation.order='YZX';o.rotation.z=o===hero&&me.climbing?1.35:0;if(o===hero&&biteT>0){const q=Math.sin((.25-biteT)/.25*3.14);o.rotation.z-=q*.4;o.position.x+=Math.cos(a)*q*10;o.position.z+=Math.sin(a)*q*10}for(let l of o.legs){let q=Math.sign(l.position.z);l.rotation.y=up?-q*1.1:moving?Math.sin(t*18+l.ph)*.35:0;l.scale.y=up?.35:1}}
+ o.wings.children.forEach((w,i)=>w.rotation.x=fly&&(o!==hero||me.alt>2)?Math.sin(t*60)*.5*(i?1:-1):0);let up=(o===hero&&me.alt>2)||o.air>2;o.rotation.order='YZX';o.rotation.z=o===hero&&me.climbing?1.35:0;if(o===hero&&biteT>0){const q=Math.sin((.25-biteT)/.25*3.14);o.rotation.z-=q*.4;o.position.x+=Math.cos(a)*q*10;o.position.z+=Math.sin(a)*q*10}for(let l of o.legs){let q=Math.sign(l.position.z);l.rotation.y=up?-q*1.1:moving?Math.sin(t*18+l.ph)*.35:0;l.scale.y=up?.35:1;if(o===hero&&me.climbing){l.scale.y=1;l.rotation.y=me.scurry?Math.sin(t*22+l.ph)*.65:0}}o.rotation.x=o===hero&&me.climbing&&me.scurry?Math.sin(t*11)*.14:0;}
 function actor(key,make){let o=cache.get(key);if(!o){o=make();cache.set(key,o);scene.add(o)}o.seen=t;return o}
 function hud(){g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();for(let[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){g.moveTo(VW/2+a*4,VH/2+b*4);g.lineTo(VW/2+a*12,VH/2+b*12)}g.stroke();g.fillStyle='#000';g.fillRect(10,10,150,12);g.fillStyle='#5d5';g.fillRect(10,10,1.5*Math.max(0,me.hp),12);if(state=='pause')text('Paused',VW/2,VH/2,40)}
 draw=()=>{let w=innerWidth,h=innerHeight;ren.setSize(w,h,false);cam3.aspect=w/h;cam3.updateProjectionMatrix();g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,VW,VH);
@@ -128,7 +128,7 @@ function enter(isNew){let n=$('un').value.trim().toLowerCase(),p=$('pw').value,a
  if(isNew){if(a[n])return er.textContent='That username is taken';a[n]={h:hash(n+p),data:{coins:0,own:[0],sel:0}}}
  else if(!a[n]||a[n].h!=hash(n+p))return er.textContent='Wrong username or password';
  localStorage.colonyUsers=JSON.stringify(a);localStorage.colonySession=n;signed(n,a)}
-function signed(n,a){user=n;S=a[n].data;save();shop();form.style.display='none';acc.textContent='Account: '+n;if(n=='spryreb')bubble()}
+function signed(n,a){user=n;S=a[n].data;if(S.shop!==2){S.own=[0];S.sel=0;S.shop=2}save();shop();form.style.display='none';acc.textContent='Account: '+n;if(n=='spryreb')bubble()}
 $('li').onclick=()=>enter(false);$('su').onclick=()=>enter(true);
 const acc=document.createElement('button');acc.style.cssText='position:fixed;top:8px;right:8px;z-index:5';document.body.appendChild(acc);
 let sure=0;acc.onclick=()=>{if(Date.now()-sure>3000){sure=Date.now();acc.textContent='Tap again to log out'}else{keep();delete localStorage.colonySession;location.reload()}};
@@ -246,20 +246,25 @@ const d3=draw;draw=()=>{d3();if(state!='menu')$('coins').textContent='Food '+(S.
 // same map for everyone
 const pl=$('play').onclick;$('play').onclick=()=>{const real=Math.random;let n=1234567;Math.random=()=>(n=n*16807%2147483647)/2147483647;try{pl()}finally{Math.random=real}};
 const name=()=>localStorage.colonySession||'player';
-const net=window.mqtt?mqtt.connect('wss://broker.hivemq.com:8884/mqtt'):null;
+let netErr='';const seen=new Map(),links=window.mqtt?['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'].map(u=>mqtt.connect(u,{connectTimeout:8000})):[];
+links.forEach(l=>l.on('error',e=>netErr=e.message));
+const net=links.length?{get connected(){return links.some(l=>l.connected)},publish:(tp,m)=>links.forEach(l=>l.connected&&l.publish(tp,m)),subscribe:tp=>links.forEach(l=>l.subscribe(tp)),
+ on:(ev,fn)=>links.forEach(l=>l.on(ev,ev=='connect'?fn:(tp,r)=>{const key=tp+r,now=Date.now();if(now-(seen.get(key)||0)<350)return;if(seen.size>500)seen.clear();seen.set(key,now);fn(tp,r)}))}:null;
 const send=(to,type,d)=>net&&net.publish(B+'m/'+to,JSON.stringify({type,id,n:name(),d}));
 const box=css=>{const d=document.createElement('div');d.style.cssText='position:fixed;z-index:15;display:none;background:#10233aee;border:1px solid #6fa8dc;border-radius:10px;padding:8px;font-size:13px;'+css;document.body.appendChild(d);return d};
 const list=box('left:50%;top:56px;transform:translateX(-50%);max-height:70vh;overflow:auto;min-width:280px;touch-action:pan-y'),ask=box('left:50%;top:30%;transform:translateX(-50%);text-align:center');
 const btn=(txt,fn)=>{const b=document.createElement('button');b.textContent=txt;b.style.margin='3px';b.onclick=fn;return b};
 const label=(p,txt)=>{const d=document.createElement('div');d.textContent=txt;p.appendChild(d);return d};
-function refresh(){if(list.style.display=='none')return;list.textContent='';label(list,!net||!net.connected?'Not connected. Check your internet.':peers.size?'Players in the map':'No other players online yet');
+function refresh(){if(list.style.display=='none')return;list.textContent='';label(list,!net||!net.connected?!net?'Online files are missing from this APK. Update build.yml':'Cannot reach the server. '+(netErr||'Try Wi-Fi or mobile data'):peers.size?'Players in the map':'Connected. No other players in the game yet');
  for(const[k,p]of peers){const row=label(list,p.n+(rel[k]?' ('+rel[k]+')':'')+' ');
   row.append(btn('Be allies',()=>{send(k,'req');say('Ally request sent to '+p.n)}),btn('Declare war',()=>{rel[k]='war';send(k,'war');refresh()}))}}
 const dip=btn('Diplomacy',()=>{list.style.display=list.style.display=='none'?'block':'none';refresh()});$('top').prepend(dip);
 setInterval(()=>{if(state=='menu')list.style.display=ask.style.display='none'},300);
-if(net){net.on('connect',()=>{net.subscribe(B+'p/+');net.subscribe(B+'m/'+id);net.subscribe(B+'k')});
+if(net){net.on('connect',()=>{net.subscribe(B+'p/+');net.subscribe(B+'m/'+id);net.subscribe(B+'k');net.subscribe(B+'b')});
  net.on('message',(topic,raw)=>{if(raw.length>9000)return;let m;try{m=JSON.parse(raw)}catch(e){return}if(!m||m.id==id||!/^[a-z0-9]{4,12}$/.test(m.id))return;
   const n=String(m.n).slice(0,16),k=m.id;
+  if(topic==B+'b'){for(const k of(m.gone||[])){const i=balls.findIndex(b=>b.k===k);if(i>=0)balls.splice(i,1);had.delete(k);dead.add(k)}
+   for(const q of(m.add||[])){const[k,x,y,top]=q;if(typeof k=='string'&&[x,y,top].every(Number.isFinite)&&!dead.has(k)&&!balls.some(b=>b.k===k))balls.push({k,x,y,top})}return}
   if(topic==B+'k'){feed(n+' was killed by '+String(m.by).slice(0,16));return}
   if(topic.startsWith(B+'p/')){if(![m.x,m.y,m.a,m.alt].every(Number.isFinite))return;const p=peers.get(k),isNew=!p;peers.set(k,Object.assign(p||{},{n,x:m.x,y:m.y,a:m.a,alt:m.alt,s:Math.max(0,Math.min(9,m.s|0)),at:Date.now()}));if(isNew)refresh();return}
   if(m.type=='req'){ask.textContent='';label(ask,'You have got an ally request from '+n);ask.append(btn('Accept',()=>{rel[k]='ally';send(k,'yes');ask.style.display='none';refresh()}),btn('Decline',()=>{send(k,'no');ask.style.display='none'}));ask.style.display='block';ask.want=k}
@@ -288,8 +293,13 @@ const vb=btn('Voice off',async()=>{if(mic){mic.getTracks().forEach(q=>q.stop());
 setInterval(()=>{for(const[k,v]of calls){const p=peers.get(k);if(!p||rel[k]!='ally'||/failed|closed/.test(v.pc.connectionState)||(v.pc.connectionState!='connected'&&Date.now()-v.at>15000))hang(k);else v.au.volume=Math.max(.2,1-D(p,me)/2000)}
  if(mic&&state!='menu')for(const k of peers.keys())if(rel[k]=='ally'&&id<k&&!calls.has(k))post(k,start(k),'offer').catch(()=>hang(k))},3000);
 netDeath=by=>{feed(name()+' was killed by '+by);if(net)net.publish(B+'k',JSON.stringify({id,n:name(),by}))};
+const had=new Set(),dead=new Set();let serial=0,tick=0;
+setInterval(()=>{if(!net||!net.connected||state=='menu')return;const now=new Set(),fresh=[];for(const b of balls){if(!b.k)b.k=id+'-'+(++serial);now.add(b.k);if(!had.has(b.k)&&b.k.startsWith(id))fresh.push(b)}
+ const gone=[...had].filter(k=>!now.has(k));gone.forEach(k=>dead.add(k));had.clear();now.forEach(k=>had.add(k));
+ const out=++tick%8?fresh:balls.filter(b=>b.k.startsWith(id)),pack=o=>net.publish(B+'b',JSON.stringify(Object.assign({id,n:name()},o)));
+ if(gone.length)pack({gone:gone.slice(0,200)});for(let i=0;i<out.length;i+=80)pack({add:out.slice(i,i+80).map(b=>[b.k,b.x|0,b.y|0,b.top|0])})},700);
 // food bar and version
-const d4=draw;draw=()=>{d4();if(state=='menu'){text('v1.3',30,VH-10,12);return}const f=S.food||0;g.fillStyle='#000';g.fillRect(10,26,150,10);g.fillStyle='#f5a623';g.fillRect(10,26,Math.min(150,f*1.5),10);text('Food '+f,190,35,11);$('coins').textContent=S.coins+' DNA'};
+const d4=draw;draw=()=>{d4();if(state=='menu'){text('v1.5',30,VH-10,12);return}const f=S.food||0;g.fillStyle='#000';g.fillRect(10,26,150,10);g.fillStyle='#f5a623';g.fillRect(10,26,Math.min(150,f*1.5),10);text('Food '+f,190,35,11);$('coins').textContent=S.coins+' DNA'};
 })();
 
 ;(()=>{const X=THREE,M=c=>new X.MeshStandardMaterial({color:c,roughness:.9});
@@ -309,7 +319,10 @@ $('egg').onclick=()=>{const cost=price(caste),n=[...kids,...hatch].filter(k=>k.c
  if(!nest||D(nest,me)>120)return say('Stand in your colony to lay eggs');if(n>=cap(caste))return say(CN[caste]+' cap reached');if((S.food||0)<cost)return say('You need '+(cost-(S.food||0))+' more food');
  S.food-=cost;save();hatch.push({c:caste,left:10});say(CN[caste]+' egg laid')};
 const u=update;update=dt=>{const alt=me.alt||0,moving=joy&&(joy.dx||joy.dy);u(dt);
- const tree=trees.find(o=>D(o,me)<o.r+11);me.climbing=!!tree&&alt<600;if(tree){if(moving){me.vy=80}else if(alt>0){me.alt=alt;me.vy=0}}
+ const tree=trees.find(o=>D(o,me)<o.r+10);me.climbing=!!tree&&(alt>0||!!moving);me.scurry=!!moving;if(tree){const ux=(tree.x-me.x)/D(tree,me),uy=(tree.y-me.y)/D(tree,me);
+  const to=moving?(joy.dx*Math.cos(yaw)+joy.dy*Math.sin(yaw))*ux+(joy.dy*Math.cos(yaw)-joy.dx*Math.sin(yaw))*uy:0;
+  if(me.climbing){me.a=Math.atan2(uy,ux);me.x=tree.x-ux*(tree.r+8);me.y=tree.y-uy*(tree.r+8)}
+  if(moving&&to>-.4)me.vy=80;else if(moving&&alt>0){me.alt=Math.max(0,alt-90*dt);me.vy=0}else if(alt>0){me.alt=alt;me.vy=0}}
  if(lock)me.a=Math.atan2(-Math.cos(yaw),-Math.sin(yaw));
  hatch=hatch.filter(e=>{e.left-=dt;if(e.left>0||!nest)return true;kids.push({x:nest.x,y:nest.y,a:0,c:e.c});say(CN[e.c]+' hatched');return false});
  kids.forEach((k,i)=>{const air=S.sel>7?(me.alt>25||Math.sin(t/7+i)>0):k.c==4&&(t+i*7)%40<32;const want=air?Math.max(38,me.alt+28)+Math.sin(t*4+i)*4:0;k.air=(k.air||0)+(want-(k.air||0))*Math.min(1,dt*2)})};
@@ -336,11 +349,11 @@ const h0=hit;hit=(b,d)=>{const hp=b.hp,dead=b.dead;h0(b,d);if(dead)return;dmg+=M
 $('bite').addEventListener('click',()=>biteT=.25);
 // dirt blocks: build in front of you, at your own height, to make bridges
 $('sp').onclick=()=>{if(me.alt>40)return say('Land first');const x=me.x+Math.cos(me.a)*34,y=me.y+Math.sin(me.a)*34,old=balls.filter(b=>D(b,{x,y})<14),top=old.length?Math.max(...old.map(b=>b.top||0))+12:surf(me.x,me.y)+me.alt+(balls.some(b=>D(b,me)<19)?0:8);
- if(balls.length>250)return say('Too many blocks. Carry some away');balls.push({x,y,top})};
+ balls.push({x,y,top})};
 const s0=surf;window.surf=(x,z)=>{let y=s0(x,z);for(const b of balls)if(b.top>y&&Math.hypot(x-b.x,z-b.y)<19)y=b.top;return y};
 const u=update;update=dt=>{biteT-=dt;const x=me.x,y=me.y,floor=surf(x,y),hp=me.hp,bug=bugs.find(b=>D(b,me)<b.r+20);u(dt);
- if(me.hp==100&&hp<=40){const by=lastHit&&Date.now()-lastHit.at<2000?lastHit.n:bug?(bug.big?'beetle':'bug'):'a bug';netDeath?netDeath(by):feed('You were killed by '+by);lastHit=null;return}
- const feet=floor+me.alt;if(balls.some(b=>b.top-feet>20&&D(b,me)<19&&D(b,me)<Math.hypot(b.x-x,b.y-y))){me.x=x;me.y=y}
+ if(me.hp==100&&hp<=40){const by=lastHit&&Date.now()-lastHit.at<2000?lastHit.n:bug?(bug.big?'beetle':'bug'):'a bug';netDeath?netDeath(by):feed('You were killed by '+by);kids.forEach(k=>k.g&&(k.g.visible=false));kids=[];hatch=[];nest=null;S.food=0;me.marked=S.sel>7;save();lastHit=null;return}
+ const feet=floor+me.alt;if(balls.some(b=>b.top-feet>20&&D(b,me)<19&&D(b,me)<Math.hypot(b.x-x,b.y-y))){me.x=x;me.y=y;me.vy=90;me.climbing=me.scurry=true}
  const now=surf(me.x,me.y);if(me.alt>0||floor-now>10)me.alt=Math.max(0,feet-now)};
 const pl=$('play').onclick;$('play').onclick=()=>{balls=[];corpses=[];dmg=0;pl()};
 let world,list=[],last=0;const prev=X.Scene.prototype.onBeforeRender;X.Scene.prototype.onBeforeRender=function(...a){prev.apply(this,a);if(state=='menu')return;
@@ -356,3 +369,5 @@ pad.innerHTML=`<svg width="130" height="130">${art}</svg>`;knob.innerHTML=`<svg 
 const set=(e)=>{const x=e.clientX-joy.x,y=e.clientY-joy.y,l=Math.max(45,Math.hypot(x,y));joy.dx=x/l;joy.dy=y/l};
 c.onpointerdown=e=>{const x=89,y=innerHeight-85;if(state!='play'||Math.hypot(e.clientX-x,e.clientY-y)>85)return;joy={id:e.pointerId,x,y,dx:0,dy:0};set(e)};
 const d=draw;draw=()=>{d();pad.style.display=state=='menu'?'none':'block';knob.style.transform=joy?`translate(${joy.dx*40}px,${joy.dy*40}px)`:'';if(state!='menu')text('Damage dealt '+Math.round(dmg),VW/2,VH-12,11)}})();
+
+[0,500,2000,6000,12000,15000,30000,60000,90000,250000].forEach((p,i)=>T[i][1]=p);
