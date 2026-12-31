@@ -1,3 +1,4 @@
+let zm=1,balls=[],held=null,digT=0,drn=0;
 let yaw=0,tilt=.42,aim=null,colony=null,inHole=false;
 (()=>{const X=THREE,V=(x,y,z)=>new X.Vector3(x,y,z),ren=new X.WebGLRenderer({antialias:true});
 ren.setPixelRatio(Math.min(devicePixelRatio,1.5));ren.shadowMap.enabled=true;ren.shadowMap.type=X.PCFSoftShadowMap;
@@ -8,16 +9,16 @@ function add(p,geo,m,x,y,z,sx=1,sy=sx,sz=sx){let o=new X.Mesh(geo,m);o.position.
 function rod(p,a,b,r,m){let d=b.clone().sub(a),o=add(p,tube,m,0,0,0,r,d.length(),r);o.position.copy(a).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());return o}
 function leaf(p,x,y,z,s,ry){let g2=new X.Group();add(g2,ball,mat('#4f9a22',.6),0,0,0,s,s*.06,s*.65);rod(g2,V(-s,s*.08,0),V(s,s*.08,0),s*.025,mat('#a9cf6a'));g2.position.set(x,y,z);g2.rotation.set(.2,ry,.25);p.add(g2);return g2}
 // kind 0-9 matches the shop; heads face +x
-function insect(k,col){const G=new X.Group(),bee=k==8,wasp=k==9,term=k==6||k==7;
- const skin=mat(col||['#a82a14','#0d0c0c','#b4481c','#c2661f','#3b140d','#8e1f10','#c97a2a','#a85a20','#8a5a14','#7a2a12'][k],bee?.75:.25),dark=mat('#1a0d08',.3),pale=mat(bee?'#e8a81c':wasp?'#f2c318':'#5a3216',bee?.8:.3);
- if(term){for(let i=0;i<6;i++)add(G,ball,i%2?pale:dark,-4-i*3,9,0,3,5.5-Math.abs(i-2)*.6,6-Math.abs(i-2)*.6)}
+function insect(k,col,Q){const G=new X.Group(),bee=k==8,wasp=k==9,term=k==6||k==7;
+ const skin=mat(col||['#a82a14','#0d0c0c','#b4481c','#c2661f','#3b140d','#8e1f10','#c97a2a',Q?'#6e1606':'#a85a20','#8a5a14','#7a2a12'][k],bee?.75:.25),dark=mat('#1a0d08',.3),pale=mat(bee?'#e8a81c':wasp?'#f2c318':'#5a3216',bee?.8:.3);
+ if(term){for(let i=0;i<6;i++)add(G,ball,Q&&k==7?mat(i%2?'#c98a22':'#7a3a0c',.1):i%2?pale:dark,-4-i*3,9,0,3,5.5-Math.abs(i-2)*.6,6-Math.abs(i-2)*.6)}
  else{add(G,ball,skin,-13,10,0,9,6.5,7);if(bee||wasp)for(let i=0;i<3;i++)add(G,ball,dark,-9-i*5,10,0,1.3,6.7-i*.6,7.2-i*.6);add(G,ball,skin,-4.5,9,0,wasp?3:2,wasp?1:2.4)}
  add(G,ball,bee?pale:skin,1,10,0,6,bee?5.5:3.8,bee?5.5:4);
  let hs=k==4?1.25:term?1.35:1;add(G,ball,skin,11,10.5,0,6*hs,4.6*hs,5.4*hs);
  for(let s of[-1,1]){add(G,ball,mat('#050505',.05),13,12,s*5*hs,2.2,2.2,1.4);
   if(k!=7){rod(G,V(15*hs,9,s*3),V(21*hs,8,s*4),k==4?1.6:1,dark);rod(G,V(21*hs,8,s*4),V(23*hs,8,s),.8,dark)}
   rod(G,V(14,13,s*2),V(19,19,s*8),.55,dark);rod(G,V(19,19,s*8),V(27,13,s*11),.4,skin)}
- if(k==7)rod(G,V(16,11,0),V(27,11,0),2.2,skin);
+ if(k==7&&!Q)rod(G,V(16,11,0),V(27,11,0),2.2,skin);
  if(k==2){for(let s of[-1,1]){rod(G,V(1,13,s*2),V(-1,17,s*4),.8,skin);rod(G,V(9,14,s*3),V(8,18,s*5),.8,skin)}leaf(G,6,27,0,13,0).rotation.x=1.45}
  G.legs=[];let n=0,len=k==3?1.25:term?.8:1;
  for(let i of[-1,0,1])for(let s of[-1,1]){let L=new X.Group();L.position.set(1+i*3,8,s*3);let a=V(i*5,5,s*8*len),b=V(i*10,-5,s*13*len);
@@ -26,7 +27,7 @@ function insect(k,col){const G=new X.Group(),bee=k==8,wasp=k==9,term=k==6||k==7;
   for(let q of[-1,1]){rod(G,V(-3,13,q*2),V(5,13.5,q*2.5),.7,pale)}for(let L of G.legs)L.children.slice(1).forEach(m=>m.material=mat('#d8901a',.3))}
  G.wings=new X.Group();for(let s of[-1,1]){let w=new X.Group();w.position.set(0,15,s*3);
   let m=add(w,ball,mat(wasp?'#8a4a14':'#dfefff',.05,{transparent:true,opacity:wasp?.55:.3,depthWrite:false}),-12,0,s*7,15,.15,5);m.castShadow=false;m.rotation.y=s*.5;
-  if(wasp){m.position.set(-17,0,s*6);m.scale.set(21,.15,2.8)}for(let j of[3,8,12])rod(w,V(0,0,0),V(-22,0,s*j),.18,dark);G.wings.add(w)}G.add(G.wings);return G}
+  if(wasp){m.position.set(-17,0,s*6);m.scale.set(21,.15,2.8)}for(let j of[3,8,12])rod(w,V(0,0,0),V(-22,0,s*j),.18,dark);G.wings.add(w)}if(Q&&k==7){G.wings.children.forEach((w,i)=>{w.clear();let z=i?3:-3,m=add(w,ball,mat('#5a3a10',.3,{transparent:true,opacity:.8}),-20,1+i,z,26,.3,5.5);m.castShadow=false;for(let j of[-3,0,3])rod(w,V(0,1.5+i,0),V(-44,1.5+i,z+j),.2,dark)})}G.add(G.wings);return G}
 function home(k){const G=new X.Group();
  if(k==3)for(let i=0;i<14;i++)leaf(G,Math.cos(i)*14,12+i%5*6,Math.sin(i*1.7)*14,20,i);
  else if(k>7){for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++)if(i*i+j*j<11){let x=i*9+(j&1)*4.5,z=j*8;add(G,new X.CylinderGeometry(5,4,18,6,1,true),mat(k==8?'#e0a21a':'#a9a49a',.6,{side:2}),x,14,z);add(G,ball,mat(k==8?'#7a4a05':(i+j)%3?'#57534c':'#c9c6bd',.9),x,(i+j)%3?8:21,z,(i+j)%3?3.5:4.6,(i+j)%3?1:3,(i+j)%3?3.5:4.6)}}
@@ -34,8 +35,9 @@ function home(k){const G=new X.Group();
  return G}
 let scene,sunL,hemi,rain,cache,built,hero,heroKey,nestObj,nestKey,holeN,stage,stageKey;
 function lights(s){hemi=new X.HemisphereLight(0xbfdcff,0x4a3018,.8);sunL=new X.DirectionalLight(0xfff0d0,2.2);sunL.castShadow=true;sunL.shadow.mapSize.set(1024,1024);let q=sunL.shadow.camera;q.left=q.bottom=-350;q.right=q.top=350;q.far=1500;sunL.shadow.bias=-.001;s.add(hemi,sunL,sunL.target)}
-function hh(x,z){let f=1;for(let o of water){let d=Math.hypot(o.x-x,o.y-z)-o.r;if(d<160){f=Math.min(f,Math.max(0,d/160));if(!f)return 0}}return f*(45*Math.sin(x/230)*Math.cos(z/270)+22*Math.sin((x+z)/120))}
-function hills(f){ground.getContext('2d').save();let q=ground.getContext('2d');q.setTransform(1,0,0,1,0,0);q.fillStyle='rgba(105,180,40,.7)';q.fillRect(0,0,ground.width,ground.height);q.restore();
+function hh(x,z){window.hy=hh;let f=1;for(let o of water){let d=Math.hypot(o.x-x,o.y-z)-o.r;if(d<160){f=Math.min(f,Math.max(0,d/160));if(!f)return 0}}return f*(45*Math.sin(x/230)*Math.cos(z/270)+22*Math.sin((x+z)/120))}
+window.hy=hh;
+function hills(f){ground.getContext('2d').save();let q=ground.getContext('2d');q.setTransform(1,0,0,1,0,0);q.fillStyle='rgba(105,180,40,.7)';q.restore();
  f.geometry.dispose();let p=f.geometry=new X.PlaneGeometry(W,W,200,200),a=p.attributes.position;for(let i=0;i<a.count;i++)a.setZ(i,hh(a.getX(i)+W/2,W/2-a.getY(i)));p.computeVertexNormals();
  let m=new X.Matrix4(),v=V(0,0,0);for(let o of scene.children){if(o===f||o.isLight||o===rain||o===sunL.target)continue;
   if(o.isInstancedMesh){for(let i=0;i<o.count;i++){o.getMatrixAt(i,m);v.setFromMatrixPosition(m);m.setPosition(v.x,v.y+hh(v.x,v.z),v.z);o.setMatrixAt(i,m)}o.instanceMatrix.needsUpdate=true}else o.position.y+=hh(o.position.x,o.position.z)}}
@@ -44,23 +46,23 @@ function build(){built=ground;cache=new Map();hero=nestObj=null;heroKey=nestKey=
  let f=add(scene,new X.PlaneGeometry(W,W),new X.MeshStandardMaterial({map:tex,bumpMap:tex,bumpScale:2,roughness:.95}),W/2,0,W/2);f.rotation.x=-Math.PI/2;f.castShadow=false;
  for(let o of rocks){let r=add(scene,rockG,mat('#7b776e',.9,{flatShading:true}),o.x,o.r*.25,o.y,o.r,o.r*.65,o.r*.9);r.rotation.y=o.x;add(scene,ball,mat('#4e7a2c',1),o.x,o.r*.75,o.y,o.r*.55,o.r*.18,o.r*.5)}
  for(let o of water){let w=add(scene,new X.CircleGeometry(o.r,48),mat('#2a6f8c',.03,{transparent:true,opacity:.8,metalness:.6}),o.x,1,o.y);w.rotation.x=-Math.PI/2;w.castShadow=false}
- for(let o of trees){rod(scene,V(o.x,0,o.y),V(o.x,260,o.y),o.r*.4,mat('#4a2e19',1));for(let i=0;i<6;i++)rod(scene,V(o.x,25,o.y),V(o.x+Math.cos(i)*o.r*.8,0,o.y+Math.sin(i)*o.r*.8),9,mat('#4a2e19',1))}
+ for(let o of trees){rod(scene,V(o.x,0,o.y),V(o.x,1000,o.y),o.r,mat('#4a2e19',1));for(let i=0;i<6;i++)rod(scene,V(o.x,25,o.y),V(o.x+Math.cos(i)*o.r*2,0,o.y+Math.sin(i)*o.r*2),o.r*.3,mat('#4a2e19',1))}
  for(let i=0;i<30;i++){let x=R()*W,z=R()*W;if(i<18){rod(scene,V(x,12,z),V(x+110,12,z+R()*80),15,mat('#4a321f',1));add(scene,ball,mat('#557f2e',1),x+50,24,z+20,35,6,12)}else{rod(scene,V(x,0,z),V(x,150,z),12,mat('#8b8073',1));for(let j=0;j<4;j++)rod(scene,V(x,60+j*22,z),V(x+Math.cos(j*2)*55,100+j*25,z+Math.sin(j*2)*55),5,mat('#8b8073',1))}}
  let blade=new X.ConeGeometry(1,1,3),grass=new X.InstancedMesh(blade,mat('#5c8a35',.9),12000),d=new X.Object3D(),cx=0,cz=0;
  for(let i=0;i<12000;i++){if(i%8==0){cx=R()*W;cz=R()*W*.55}d.position.set(cx+R()*24,9,cz+R()*24);d.scale.set(1.5,14+R()*16,1.5);d.rotation.set(R()*.5-.25,0,R()*.5-.25);d.updateMatrix();grass.setMatrixAt(i,d.matrix)}
  grass.receiveShadow=true;scene.add(grass);
  let p=new X.BufferGeometry(),a=new Float32Array(3600);for(let i=0;i<3600;i+=3){a[i]=R()*600-300;a[i+1]=R()*300;a[i+2]=R()*600-300}p.setAttribute('position',new X.BufferAttribute(a,3));rain=new X.Points(p,new X.PointsMaterial({color:0xbbd8ff,size:2}));scene.add(rain);hills(f)}
-function pose(o,x,z,a,moving,fly){o.position.set(x,(state=='menu'?0:hh(x,z)+8)+(o===hero?me.alt||0:fly?22+Math.sin(t*5+x)*2:0),z);o.rotation.y=-a;o.wings.visible=fly;
- o.wings.children.forEach((w,i)=>w.rotation.x=fly&&(o!==hero||me.alt>2)?Math.sin(t*60)*.5*(i?1:-1):0);for(let l of o.legs)l.rotation.y=moving?Math.sin(t*18+l.ph)*.35:0}
+function pose(o,x,z,a,moving,fly){o.position.set(x,(state=='menu'?0:hh(x,z))+(o===hero?me.alt||0:0),z);o.rotation.y=-a;o.wings.visible=fly;
+ o.wings.children.forEach((w,i)=>w.rotation.x=fly&&(o!==hero||me.alt>2)?Math.sin(t*60)*.5*(i?1:-1):0);let up=o===hero&&me.alt>2;for(let l of o.legs){let q=Math.sign(l.position.z);l.rotation.y=up?-q*1.1:moving?Math.sin(t*18+l.ph)*.35:0;l.scale.y=up?.35:1}}
 function actor(key,make){let o=cache.get(key);if(!o){o=make();cache.set(key,o);scene.add(o)}o.seen=t;return o}
 function hud(){g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();for(let[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){g.moveTo(VW/2+a*4,VH/2+b*4);g.lineTo(VW/2+a*12,VH/2+b*12)}g.stroke();g.fillStyle='#000';g.fillRect(10,10,150,12);g.fillStyle='#5d5';g.fillRect(10,10,1.5*Math.max(0,me.hp),12);if(joy)oval(joy.x*VH/innerHeight,joy.y*VH/innerHeight,40,40,'#fff3');if(state=='pause')text('Paused',VW/2,VH/2,40)}
 draw=()=>{let w=innerWidth,h=innerHeight;ren.setSize(w,h,false);cam3.aspect=w/h;cam3.updateProjectionMatrix();g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,VW,VH);
  if(state=='menu'){if(!stage){stage=new X.Scene();stage.background=new X.Color(0x1c2a16);lights(stage);add(stage,new X.CylinderGeometry(45,45,5,48),mat('#6e4522',.5),0,-12,0);rod(stage,V(0,-70,0),V(0,-12,0),9,mat('#4a2c15'))}
   if(stageKey!==S.sel){if(stage.pet)stage.remove(stage.pet);stageKey=S.sel;stage.add(stage.pet=insect(S.sel))}
   let p=stage.pet;pose(p,0,0,performance.now()/1500,false,false);p.position.y=-1;p.wings.visible=S.sel>7||S.sel<8;sunL.position.set(80,150,90);
-  cam3.position.set(0,55,125);cam3.lookAt(0,-12,0);ren.render(stage,cam3);text('COLONY',VW/2,45,36);text(T[S.sel][0],VW/2,75,16);text(S.coins+' DNA coins',VW-90,30,16)}
+  cam3.position.set(0,55,125);cam3.lookAt(0,-12,0);ren.render(stage,cam3);text('COLONY',VW/2,45,36);text(T[S.sel][0],VW/2,75,16);text(S.coins+' DNA coins',90,30,16)}
  else{if(built!==ground)build();
-  let key=S.sel+'';if(heroKey!==key){if(hero)scene.remove(hero);heroKey=key;scene.add(hero=insect(S.sel));hero.scale.setScalar(1.2)}
+  let key=S.sel+'';if(heroKey!==key){if(hero)scene.remove(hero);heroKey=key;scene.add(hero=insect(S.sel,0,true));for(let i=0;i<6;i++){let a=i*1.047;add(hero,new X.ConeGeometry(1.3,5,5),mat('#ffce2e',.2,{metalness:.8}),11+Math.cos(a)*3.6,19,Math.sin(a)*3.6)}let cr=add(hero,new X.TorusGeometry(3.8,1,6,16),mat('#ffce2e',.2,{metalness:.8}),11,16.5,0);cr.rotation.x=Math.PI/2;hero.scale.setScalar(1.2)}
   let moving=joy&&(joy.dx||joy.dy)&&state=='play';pose(hero,me.x,me.y,me.a,moving,fly());
   for(let b of bugs){if(D(b,me)>500)continue;let o=actor(b,()=>{let m=insect(b.big?4:0,b.big?'#2c1840':'#3e5a1c');m.scale.setScalar(b.r/13);return m});pose(o,b.x,b.y,b.a,state=='play',false)}
   for(let k of kids){let o=actor(k,()=>{let m=insect(S.sel);m.scale.setScalar(.5+k.c*.13);return m});pose(o,k.x,k.y,k.a,true,k.c==4)}
@@ -70,7 +72,7 @@ draw=()=>{let w=innerWidth,h=innerHeight;ren.setSize(w,h,false);cam3.aspect=w/h;
   let day=sun(),wet=storm(),ph=(t%1800)/1800*6.283;scene.background.setRGB(.02+.45*day,.04+.6*day,.12+.7*day).multiplyScalar(wet?.5:1);scene.fog.color.copy(scene.background);
   sunL.intensity=(.15+2.2*day)*(wet?.4:1);sunL.color.setHSL(.1,.8,day>.8?.9:.65);hemi.intensity=.25+.6*day;sunL.target.position.set(me.x,0,me.y);sunL.position.set(me.x+Math.cos(ph)*300,350,me.y+Math.sin(ph)*200);
   rain.visible=wet;rain.position.set(me.x,0,me.y);if(wet){let a=rain.geometry.attributes.position;for(let i=0;i<a.count;i++){a.setY(i,(a.getY(i)+292)%300)}a.needsUpdate=true}
-  let al=(me.alt||0)+hh(me.x,me.y),cp=V(me.x+Math.sin(yaw)*Math.cos(tilt)*150,al+Math.sin(tilt)*150,me.y+Math.cos(yaw)*Math.cos(tilt)*150),lk=V(me.x-Math.sin(yaw)*50,10+al,me.y-Math.cos(yaw)*50);
+  let al=(me.alt||0)+hh(me.x,me.y),cp=V(me.x+Math.sin(yaw)*Math.cos(tilt)*150*zm,al+Math.sin(tilt)*150*zm,me.y+Math.cos(yaw)*Math.cos(tilt)*150*zm),lk=V(me.x-Math.sin(yaw)*50,10+al,me.y-Math.cos(yaw)*50);
   cam3.position.copy(cp);cam3.lookAt(lk);let dr=lk.clone().sub(cp);aim=cp.clone().addScaledVector(dr,(hh(me.x,me.y)-cp.y)/dr.y);
   if(nest&&!colony){colony=new X.Group();let ring=add(colony,new X.TorusGeometry(120,4,8,64),mat('#ffd34a',.5),0,3,0);ring.rotation.x=Math.PI/2;
    let cv2=document.createElement('canvas');cv2.width=512;cv2.height=128;let q=cv2.getContext('2d');q.font='bold 90px sans-serif';q.textAlign='center';q.lineWidth=10;q.strokeText('Colony',256,95);q.fillStyle='#ffd34a';q.fillText('Colony',256,95);
@@ -116,9 +118,12 @@ function enter(isNew){let n=$('un').value.trim().toLowerCase(),p=$('pw').value,a
  if(n.length<3||p.length<4)return er.textContent='Username needs 3 letters, password 4';
  if(isNew){if(a[n])return er.textContent='That username is taken';a[n]={h:hash(n+p),data:{coins:0,own:[0],sel:0}}}
  else if(!a[n]||a[n].h!=hash(n+p))return er.textContent='Wrong username or password';
- localStorage.colonyUsers=JSON.stringify(a);user=n;S=a[n].data;save();shop();form.style.display='none';
- if(n=='spryreb')bubble()}
+ localStorage.colonyUsers=JSON.stringify(a);localStorage.colonySession=n;signed(n,a)}
+function signed(n,a){user=n;S=a[n].data;save();shop();form.style.display='none';acc.textContent='Account: '+n;if(n=='spryreb')bubble()}
 $('li').onclick=()=>enter(false);$('su').onclick=()=>enter(true);
+const acc=document.createElement('button');acc.style.cssText='position:fixed;top:8px;right:8px;z-index:5';document.body.appendChild(acc);
+acc.onclick=()=>{if(confirm('Log out of '+user+'?')){keep();delete localStorage.colonySession;location.reload()}};
+setInterval(()=>acc.style.display=state=='menu'&&user?'':'none',200);
 function bubble(){const b=el('DNA','position:fixed;left:20px;top:60px;z-index:30;width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#bff,#17a);display:flex;align-items:center;justify-content:center;font-weight:bold;touch-action:none');
  const p=el('<b>Give DNA coins</b><br><input id="amt" type="number" inputmode="numeric" style="width:160px;padding:8px"> <button id="give">Enter</button>','position:fixed;left:90px;top:60px;z-index:30;display:none;background:#222e;padding:10px;border-radius:12px');
  let s=null,moved=false;
@@ -127,6 +132,7 @@ function bubble(){const b=el('DNA','position:fixed;left:20px;top:60px;z-index:30
  b.onpointerup=()=>{s=null;if(!moved)p.style.display=p.style.display=='none'?'block':'none'};
  const give=()=>{let n=Math.floor(Number($('amt').value));if(!(n>0))return;S.coins+=n;save();keep();shop();say('+'+n+' DNA');$('amt').value='';p.style.display='none'};
  $('give').onclick=give;$('amt').onkeydown=e=>{if(e.key=='Enter')give()}}
+{const n=localStorage.colonySession,a=load();if(n&&a[n])setTimeout(()=>signed(n,a))}
 // underground nest: dig tunnels, lay eggs, hatch workers
 const under=el('<canvas id="uc" width="480" height="320" style="position:static;width:min(96vw,108vh);height:auto"></canvas><div><button id="lay">Lay egg</button> <button id="up">Surface</button></div><div id="ui"></div>',full);under.style.display='none';
 const u=$('uc').getContext('2d');let eggs=[];
@@ -182,3 +188,47 @@ $('ca').style.display=$('egg').style.display='none';
 const d2=draw;draw=()=>{d2();const on=state!='menu';L.style.display=Rt.style.display=on?'flex':'none';$('act').style.display=on?'block':'none';if(!on)return;
  rows.forEach((b,i)=>{const h=CN[i]+' '+kids.filter(k=>k.c==i).length+'/'+cap(i)+' · egg';if(b.textContent!=h)b.textContent=h});
  text((me.marked&&S.sel<8?'Queen ':'')+T[S.sel][0],VW/2,VH/2-48,12)}})();
+
+;(()=>{const X=THREE,M=c=>new X.MeshStandardMaterial({color:c,roughness:.9,side:2}),dirt=M(0x5a3718),green=M(0x3f7a1e),food=M(0xd8b060),ball=new X.SphereGeometry(1,12,9),cone=new X.ConeGeometry(1,1,3);
+const add=(p,g2,m,x,y,z,a,b,c3)=>{const o=new X.Mesh(g2,m);o.position.set(x,y,z);o.scale.set(a,b,c3);o.castShadow=true;p.add(o);return o};
+// pinch to zoom on the right side
+const P=new Map();let gap=0;
+c.addEventListener('pointerdown',e=>{if(e.clientX>=innerWidth/2)P.set(e.pointerId,e);gap=0});
+addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;P.set(e.pointerId,e);if(P.size<2)return;const[a,b]=[...P.values()],d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);if(gap)zm=Math.max(.45,Math.min(2.2,zm*gap/d));gap=d});
+for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{P.delete(e.pointerId);gap=0});
+// buttons
+$('ug').remove();$('sp').textContent='Build';
+const dry=p=>!water.some(o=>D(o,p)<o.r);
+$('sp').onclick=()=>{if(me.alt>5||!dry(me))return say('Build on dry dirt or sand');balls.push({x:me.x+Math.cos(me.a)*30,y:me.y+Math.sin(me.a)*30});say('Built a dirt ball')};
+$('act').insertAdjacentHTML('beforeend','<button id="carry">Carry</button>');
+$('carry').onclick=()=>{if(held){held={x:me.x+Math.cos(me.a)*30,y:me.y+Math.sin(me.a)*30};balls.push(held);held=null;return}
+ if(me.alt>5||!dry(me))return say('Find dry dirt or sand');const i=balls.findIndex(b=>D(b,me)<60);held=i<0?{}:balls.splice(i,1)[0]};
+$('dig').addEventListener('click',()=>digT=4);
+$('gd').textContent='Majors follow';$('gd').onclick=e=>{guard=(guard+1)%3;e.target.textContent='Majors '+['follow','defend','attack'][guard]};
+const db=document.createElement('button');db.textContent='Drones follow';db.onclick=()=>{drn=(drn+1)%3;db.textContent='Drones '+['follow','defend','attack'][drn]};$('gd').before(db);
+const st=document.createElement('style');st.textContent=`.side{top:52px!important;gap:2px!important}.side button{padding:3px!important;font-size:10px;line-height:14px}
+#act{width:220px;height:150px}#act button{width:60px!important;height:54px!important}#bite{right:0!important;bottom:0!important}#jump{right:0!important;bottom:62px!important}#dig{right:66px!important;bottom:0!important}#sp{right:132px!important;bottom:0!important}#carry{right:66px;bottom:62px}`;document.head.appendChild(st);
+// movement: no drifting, solid trees, separate drones, slow worker queues
+const u3=update;update=dt=>{const x=me.x,y=me.y,still=!joy||!(joy.dx||joy.dy),old=kids.map(k=>[k.x,k.y]);u3(dt);digT-=dt;
+ if(still&&Math.hypot(me.x-x,me.y-y)<20){me.x=x;me.y=y}
+ for(const o of trees){const d=D(me,o),r=o.r+8;if(d<r&&d>0){me.x=o.x+(me.x-o.x)*r/d;me.y=o.y+(me.y-o.y)*r/d}}
+ const seen=[0,0,0,0,0];kids.forEach((k,i)=>{const j=seen[k.c]++;if(!old[i])return;
+  if(k.c<3&&work==1&&nest){const an=k.c*2.1+.5,L=420,q=t*28-j*26,p=q<0?0:q%(2*L),back=p>L,d=back?2*L-p:p;
+   if(k.load&&!back&&q>0){S.food=(S.food||0)+1;save()}k.load=back;k.x=nest.x+Math.cos(an)*d;k.y=nest.y+Math.sin(an)*d;k.a=back?an+3.14:an}
+  else if(k.c==4){[k.x,k.y]=old[i];const base=drn==1&&nest||me,prey=bugs.find(b=>D(b,drn==2?k:base)<(drn==2?600:drn?200:70)),to=prey||{x:base.x+Math.cos(j*1.6)*60,y:base.y+Math.sin(j*1.6)*60};
+   k.a=Math.atan2(to.y-k.y,to.x-k.x);if(D(k,to)>18){k.x+=Math.cos(k.a)*150*dt;k.y+=Math.sin(k.a)*150*dt}if(prey&&D(k,prey)<prey.r+20)hit(prey,15*dt)}})};
+// jump higher to reach leaves
+$('jump').addEventListener('pointerdown',()=>{if(me.vy==110)me.vy=200});
+// extra plants, dirt balls, leaf loads
+let world,pool=[],carried,sc;
+const R3=THREE.WebGLRenderer,probe=(s2)=>{sc=s2};
+const oa=X.Scene.prototype.onBeforeRender;X.Scene.prototype.onBeforeRender=function(r,s2,cam){if(state=='menu'||!me)return;const h=(x,z)=>{const rc=hy;return rc(x,z)};
+ r.toneMappingExposure=digT>0?2.4:1;
+ if(world!==this){world=this;pool=[];carried=null;const big=new X.InstancedMesh(cone,green,1600),weed=new X.InstancedMesh(ball,M(0x55902a),1600),d=new X.Object3D();
+  for(let i=0;i<1600;i++){const x=R()*W,z=R()*W,tall=28+R()*45;d.position.set(x,hy(x,z)+tall/2,z);d.scale.set(3,tall,1);d.rotation.set(R()*.4-.2,R()*6,R()*.4-.2);d.updateMatrix();big.setMatrixAt(i,d.matrix);
+   const wx=R()*W,wz=R()*W;d.position.set(wx,hy(wx,wz)+4,wz);d.scale.set(11,1,4);d.updateMatrix();weed.setMatrixAt(i,d.matrix)}this.add(big,weed);
+  for(let i=0;i<220;i++){const x=R()*W,z=R()*W,y=hy(x,z);add(this,cone,green,x,y+28,z,2,56,2);for(let j=0;j<4;j++)add(this,ball,green,x+Math.cos(j*1.6)*13,y+26+j*10,z+Math.sin(j*1.6)*13,15,1.2,8).rotation.y=-j*1.6}}
+ balls.forEach((b,i)=>{if(!pool[i])pool[i]=add(this,ball,dirt,0,0,0,11,8,11);pool[i].position.set(b.x,hy(b.x,b.y)+5,b.y);pool[i].visible=true});for(let i=balls.length;i<pool.length;i++)pool[i].visible=false;
+ if(!carried)carried=add(this,ball,dirt,0,0,0,6,6,6);carried.visible=!!held;carried.position.set(me.x+Math.cos(me.a)*25,hy(me.x,me.y)+me.alt+11,me.y+Math.sin(me.a)*25);
+ kids.forEach(k=>{if(!k.g){k.g=new X.Group();if(S.sel==2)add(k.g,ball,green,0,14,0,9,9,1);else add(k.g,ball,food,8,6,0,3,3,3)}if(k.g.parent!==this)this.add(k.g);k.g.visible=!!k.load;k.g.position.set(k.x,hy(k.x,k.y),k.y)})};
+const d3=draw;draw=()=>{d3();if(state!='menu')$('coins').textContent='Food '+(S.food||0)+' | '+S.coins+' DNA'}})();
