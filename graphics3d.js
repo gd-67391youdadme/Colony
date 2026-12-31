@@ -89,3 +89,55 @@ const u1=update;update=dt=>{let hp=me.hp;u1(dt);me.alt=me.alt||0;me.vy=me.vy||0;
 const m1=move;move=(o,dx,dy)=>{m1(o,dx,dy);if(o!==me||!fly()||me.alt>20)return;
  for(let k of rocks){let d=D(o,k),r=k.r+8;if(d<r&&d>0){o.x=k.x+(o.x-k.x)*r/d;o.y=k.y+(o.y-k.y)*r/d}}};
 })();
+;(()=>{const el=(html,css)=>{const d=document.createElement('div');d.innerHTML=html;d.style.cssText=css;document.body.appendChild(d);return d};
+const full='position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#1c2a16';
+let user='';
+// accounts are stored on this phone only
+const load=()=>{try{return JSON.parse(localStorage.colonyUsers)||{}}catch(e){return{}}};
+const hash=s=>{let h=5381;for(const ch of s)h=(h*33^ch.charCodeAt(0))>>>0;return h};
+const form=el('<h2>Colony</h2><input id="un" placeholder="Username"><input id="pw" type="password" placeholder="Password"><div><button id="li">Log in</button> <button id="su">Sign up</button></div><div id="er"></div>',full);
+form.querySelectorAll('input').forEach(i=>i.style.cssText='padding:8px;width:240px;border-radius:8px;user-select:text;-webkit-user-select:text');
+function keep(){if(!user)return;let a=load();a[user].data=S;localStorage.colonyUsers=JSON.stringify(a)}
+setInterval(keep,1000);
+function enter(isNew){let n=$('un').value.trim().toLowerCase(),p=$('pw').value,a=load(),er=$('er');
+ if(n.length<3||p.length<4)return er.textContent='Username needs 3 letters, password 4';
+ if(isNew){if(a[n])return er.textContent='That username is taken';a[n]={h:hash(n+p),data:{coins:0,own:[0],sel:0}}}
+ else if(!a[n]||a[n].h!=hash(n+p))return er.textContent='Wrong username or password';
+ localStorage.colonyUsers=JSON.stringify(a);user=n;S=a[n].data;save();shop();form.style.display='none';
+ if(n=='spryreb')bubble()}
+$('li').onclick=()=>enter(false);$('su').onclick=()=>enter(true);
+function bubble(){const b=el('DNA','position:fixed;left:20px;top:60px;z-index:30;width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#bff,#17a);display:flex;align-items:center;justify-content:center;font-weight:bold;touch-action:none');
+ const p=el('<b>Give DNA coins</b><br><input id="amt" type="number" inputmode="numeric" style="width:160px;padding:8px"> <button id="give">Enter</button>','position:fixed;left:90px;top:60px;z-index:30;display:none;background:#222e;padding:10px;border-radius:12px');
+ let s=null,moved=false;
+ b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);s={x:e.clientX-b.offsetLeft,y:e.clientY-b.offsetTop,px:e.clientX,py:e.clientY};moved=false};
+ b.onpointermove=e=>{if(!s)return;if(Math.hypot(e.clientX-s.px,e.clientY-s.py)>8)moved=true;if(moved){b.style.left=e.clientX-s.x+'px';b.style.top=e.clientY-s.y+'px'}};
+ b.onpointerup=()=>{s=null;if(!moved)p.style.display=p.style.display=='none'?'block':'none'};
+ const give=()=>{let n=Math.floor(Number($('amt').value));if(!(n>0))return;S.coins+=n;save();keep();shop();say('+'+n+' DNA');$('amt').value='';p.style.display='none'};
+ $('give').onclick=give;$('amt').onkeydown=e=>{if(e.key=='Enter')give()}}
+// underground nest: dig tunnels, lay eggs, hatch workers
+const under=el('<canvas id="uc" width="480" height="320" style="position:static;width:min(96vw,108vh);height:auto"></canvas><div><button id="lay">Lay egg</button> <button id="up">Surface</button></div><div id="ui"></div>',full);under.style.display='none';
+const u=$('uc').getContext('2d');let eggs=[];
+const dug=()=>S.dug||(S.dug=['6,0']);
+$('uc').onclick=e=>{let r=e.target.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*12|0,y=((e.clientY-r.top)/r.height*8|0)-1;
+ if(y<0||dug().includes(x+','+y))return;
+ if([[1,0],[-1,0],[0,1],[0,-1]].some(d=>dug().includes((x+d[0])+','+(y+d[1])))){dug().push(x+','+y);save()}};
+$('lay').onclick=()=>{if(dug().length<8)return $('ui').textContent='Dig at least 8 rooms first';
+ let cost=S.sel==6||S.sel==7?4:10;if(S.coins<cost)return $('ui').textContent='Eggs cost '+cost+' DNA';
+ if(kids.filter(k=>k.c==caste).length+eggs.filter(q=>q.c==caste).length>=cap(caste))return $('ui').textContent=CN[caste]+' cap reached';
+ S.coins-=cost;save();eggs.push({c:caste,at:Date.now()+6000})};
+function paint(){if(under.style.display=='none')return;
+ u.fillStyle='#8fc4ea';u.fillRect(0,0,480,40);u.fillStyle='#4d7a2c';u.fillRect(0,34,480,8);
+ for(let y=0;y<7;y++){u.fillStyle=`hsl(25,45%,${32-y*3}%)`;u.fillRect(0,40+y*40,480,40)}
+ let d=dug();for(const k of d){let[x,y]=k.split(',').map(Number);u.fillStyle='#d9a860';u.beginPath();u.ellipse(x*40+20,y*40+60,23,19,0,0,7);u.fill()}
+ const at=i=>d[i%d.length].split(',').map(Number),col=T[S.sel][2];
+ const mini=(x,y,s)=>{u.fillStyle=col;for(const[dx,r]of[[-8,6],[0,4],[7,5]]){u.beginPath();u.arc(x+dx*s,y,r*s,0,7);u.fill()}u.strokeStyle='#210';u.beginPath();for(let i=-4;i<5;i+=4){u.moveTo(x+i*s,y);u.lineTo(x+i*2*s,y+9*s);u.moveTo(x+i*s,y);u.lineTo(x+i*2*s,y-9*s)}u.stroke()};
+ let q=at(d.length-1);mini(q[0]*40+20,q[1]*40+60,1.5);
+ kids.forEach((k,i)=>{let c=at(i*3+(Date.now()/1500|0));mini(c[0]*40+20+Math.sin(Date.now()/300+i)*8,c[1]*40+64,.7)});
+ eggs.forEach((e,i)=>{u.fillStyle='#fffbe8';u.beginPath();u.ellipse(q[0]*40+8+i%6*6,q[1]*40+72,3,5,0,0,7);u.fill()});
+ u.fillStyle='#000';u.font='bold 14px sans-serif';u.fillText(`Tap dirt to dig. Rooms ${d.length}  Ants ${kids.length}  DNA ${S.coins}  Egg: ${CN[caste]}`,8,20)}
+setInterval(()=>{if(state!='menu')eggs=eggs.filter(e=>{if(Date.now()<e.at)return true;kids.push({x:nest.x,y:nest.y,a:0,c:e.c});return false});paint()},200);
+$('act').insertAdjacentHTML('afterbegin','<button id="ug">Under ground</button>');
+$('ug').onclick=()=>{if(!nest||D(nest,me)>90)return say('Mark a nest and stand on it');state='pause';$('ui').textContent='';under.style.display='flex'};
+$('up').onclick=()=>{under.style.display='none';state='play'};
+const s1=$('play').onclick;$('play').onclick=()=>{eggs=[];s1()};
+})();
