@@ -1,3 +1,5 @@
+// build check: v1.2
+let biteT=0,dmg=0,corpses=[],lastHit=null,netDeath=null;
 let edits=[],mounds=[],flowers=[],gm=null,lock=false,hatch=[],rockList=[];
 let zm=1,balls=[],held=null,digT=0,drn=0;
 let yaw=0,tilt=.42,aim=null,colony=null,inHole=false;
@@ -60,9 +62,9 @@ function build(){built=ground;cache=new Map();hero=nestObj=null;heroKey=nestKey=
  grass.receiveShadow=true;scene.add(grass);
  let p=new X.BufferGeometry(),a=new Float32Array(3600);for(let i=0;i<3600;i+=3){a[i]=R()*600-300;a[i+1]=R()*300;a[i+2]=R()*600-300}p.setAttribute('position',new X.BufferAttribute(a,3));rain=new X.Points(p,new X.PointsMaterial({color:0xbbd8ff,size:2}));scene.add(rain);hills(f)}
 function pose(o,x,z,a,moving,fly){o.position.set(x,(state=='menu'?0:surf(x,z))+(o===hero?me.alt||0:o.air||0),z);o.rotation.y=-a;o.wings.visible=fly;if(o.air>2)fly=true;
- o.wings.children.forEach((w,i)=>w.rotation.x=fly&&(o!==hero||me.alt>2)?Math.sin(t*60)*.5*(i?1:-1):0);let up=(o===hero&&me.alt>2)||o.air>2;o.rotation.order='YZX';o.rotation.z=o===hero&&me.climbing?1.35:0;for(let l of o.legs){let q=Math.sign(l.position.z);l.rotation.y=up?-q*1.1:moving?Math.sin(t*18+l.ph)*.35:0;l.scale.y=up?.35:1}}
+ o.wings.children.forEach((w,i)=>w.rotation.x=fly&&(o!==hero||me.alt>2)?Math.sin(t*60)*.5*(i?1:-1):0);let up=(o===hero&&me.alt>2)||o.air>2;o.rotation.order='YZX';o.rotation.z=o===hero&&me.climbing?1.35:0;if(o===hero&&biteT>0){const q=Math.sin((.25-biteT)/.25*3.14);o.rotation.z-=q*.4;o.position.x+=Math.cos(a)*q*10;o.position.z+=Math.sin(a)*q*10}for(let l of o.legs){let q=Math.sign(l.position.z);l.rotation.y=up?-q*1.1:moving?Math.sin(t*18+l.ph)*.35:0;l.scale.y=up?.35:1}}
 function actor(key,make){let o=cache.get(key);if(!o){o=make();cache.set(key,o);scene.add(o)}o.seen=t;return o}
-function hud(){g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();for(let[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){g.moveTo(VW/2+a*4,VH/2+b*4);g.lineTo(VW/2+a*12,VH/2+b*12)}g.stroke();g.fillStyle='#000';g.fillRect(10,10,150,12);g.fillStyle='#5d5';g.fillRect(10,10,1.5*Math.max(0,me.hp),12);if(joy)oval(joy.x*VH/innerHeight,joy.y*VH/innerHeight,40,40,'#fff3');if(state=='pause')text('Paused',VW/2,VH/2,40)}
+function hud(){g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();for(let[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){g.moveTo(VW/2+a*4,VH/2+b*4);g.lineTo(VW/2+a*12,VH/2+b*12)}g.stroke();g.fillStyle='#000';g.fillRect(10,10,150,12);g.fillStyle='#5d5';g.fillRect(10,10,1.5*Math.max(0,me.hp),12);if(state=='pause')text('Paused',VW/2,VH/2,40)}
 draw=()=>{let w=innerWidth,h=innerHeight;ren.setSize(w,h,false);cam3.aspect=w/h;cam3.updateProjectionMatrix();g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,VW,VH);
  if(state=='menu'){if(!stage){stage=new X.Scene();stage.background=new X.Color(0x1c2a16);lights(stage);add(stage,new X.CylinderGeometry(45,45,5,48),mat('#6e4522',.5),0,-12,0);rod(stage,V(0,-70,0),V(0,-12,0),9,mat('#4a2c15'))}
   if(stageKey!==S.sel){if(stage.pet)stage.remove(stage.pet);stageKey=S.sel;stage.add(stage.pet=insect(S.sel))}
@@ -193,7 +195,7 @@ for(const id of['gd','wk','nest','mk','ug'])L.appendChild($(id));
 const rows=CN.map((n,i)=>{const b=document.createElement('button');b.onclick=()=>{caste=i;$('egg').onclick()};Rt.appendChild(b);return b});
 $('ca').style.display=$('egg').style.display='none';
 const d2=draw;draw=()=>{d2();const on=state!='menu';L.style.display=Rt.style.display=on?'flex':'none';$('act').style.display=on?'block':'none';if(!on)return;
- rows.forEach((b,i)=>{const h=CN[i]+' '+kids.filter(k=>k.c==i).length+'/'+cap(i)+' · egg';if(b.textContent!=h)b.textContent=h});
+ rows.forEach((b,i)=>{const h=CN[i]+' '+kids.filter(k=>k.c==i).length+'/'+cap(i)+' · '+price(i)+' food';if(b.textContent!=h)b.textContent=h});
  text((me.marked&&S.sel<8?'Queen ':'')+T[S.sel][0],VW/2,VH/2-48,12)}})();
 
 ;(()=>{const X=THREE,M=c=>new X.MeshStandardMaterial({color:c,roughness:.9,side:2}),dirt=M(0x5a3718),green=M(0x3f7a1e),food=M(0xd8b060),ball=new X.SphereGeometry(1,12,9),cone=new X.ConeGeometry(1,1,3);
@@ -208,7 +210,7 @@ $('ug').remove();$('sp').textContent='Build';
 const dry=p=>!water.some(o=>D(o,p)<o.r);
 $('sp').onclick=()=>{if(me.alt>5||!dry(me))return say('Build on dry dirt or sand');balls.push({x:me.x+Math.cos(me.a)*30,y:me.y+Math.sin(me.a)*30});say('Built a dirt ball')};
 $('act').insertAdjacentHTML('beforeend','<button id="carry">Carry</button>');
-$('carry').onclick=()=>{if(held){held={x:me.x+Math.cos(me.a)*30,y:me.y+Math.sin(me.a)*30};balls.push(held);held=null;return}
+$('carry').onclick=()=>{if(held){held={x:me.x+Math.cos(me.a)*30,y:me.y+Math.sin(me.a)*30};held.top=surf(me.x,me.y)+14;balls.push(held);held=null;return}
  if(me.alt>5||!dry(me))return say('Find dry dirt or sand');const i=balls.findIndex(b=>D(b,me)<60);held=i<0?{}:balls.splice(i,1)[0]};
 $('dig').addEventListener('click',()=>digT=4);
 $('gd').textContent='Majors follow';$('gd').onclick=e=>{guard=(guard+1)%3;e.target.textContent='Majors '+['follow','defend','attack'][guard]};
@@ -235,7 +237,7 @@ const oa=X.Scene.prototype.onBeforeRender;X.Scene.prototype.onBeforeRender=funct
   for(let i=0;i<1600;i++){const x=R()*W,z=R()*W,tall=28+R()*45;d.position.set(x,hy(x,z)+tall/2,z);d.scale.set(3,tall,1);d.rotation.set(R()*.4-.2,R()*6,R()*.4-.2);d.updateMatrix();big.setMatrixAt(i,d.matrix);
    const wx=R()*W,wz=R()*W;d.position.set(wx,hy(wx,wz)+4,wz);d.scale.set(11,1,4);d.updateMatrix();weed.setMatrixAt(i,d.matrix)}this.add(big,weed);
   for(let i=0;i<220;i++){const x=R()*W,z=R()*W,y=hy(x,z);add(this,cone,green,x,y+28,z,2,56,2);for(let j=0;j<4;j++)add(this,ball,green,x+Math.cos(j*1.6)*13,y+26+j*10,z+Math.sin(j*1.6)*13,15,1.2,8).rotation.y=-j*1.6}}
- balls.forEach((b,i)=>{if(!pool[i])pool[i]=add(this,ball,dirt,0,0,0,11,8,11);pool[i].position.set(b.x,hy(b.x,b.y)+5,b.y);pool[i].visible=true});for(let i=balls.length;i<pool.length;i++)pool[i].visible=false;
+ balls.forEach((b,i)=>{if(!pool[i])pool[i]=add(this,ball,dirt,0,0,0,19,8,19);pool[i].position.set(b.x,(b.top??hy(b.x,b.y)+14)-7,b.y);pool[i].visible=true});for(let i=balls.length;i<pool.length;i++)pool[i].visible=false;
  if(!carried)carried=add(this,ball,dirt,0,0,0,6,6,6);carried.visible=!!held;carried.position.set(me.x+Math.cos(me.a)*25,hy(me.x,me.y)+me.alt+11,me.y+Math.sin(me.a)*25);
  kids.forEach(k=>{if(!k.g){k.g=new X.Group();if(S.sel==2)add(k.g,ball,green,0,14,0,9,9,1);else add(k.g,ball,food,8,6,0,3,3,3)}if(k.g.parent!==this)this.add(k.g);k.g.visible=!!k.load;k.g.position.set(k.x,hy(k.x,k.y),k.y)})};
 const d3=draw;draw=()=>{d3();if(state!='menu')$('coins').textContent='Food '+(S.food||0)+' | '+S.coins+' DNA'}})();
@@ -255,15 +257,16 @@ function refresh(){if(list.style.display=='none')return;list.textContent='';labe
   row.append(btn('Be allies',()=>{send(k,'req');say('Ally request sent to '+p.n)}),btn('Declare war',()=>{rel[k]='war';send(k,'war');refresh()}))}}
 const dip=btn('Diplomacy',()=>{list.style.display=list.style.display=='none'?'block':'none';refresh()});$('top').prepend(dip);
 setInterval(()=>{if(state=='menu')list.style.display=ask.style.display='none'},300);
-if(net){net.on('connect',()=>{net.subscribe(B+'p/+');net.subscribe(B+'m/'+id)});
+if(net){net.on('connect',()=>{net.subscribe(B+'p/+');net.subscribe(B+'m/'+id);net.subscribe(B+'k')});
  net.on('message',(topic,raw)=>{if(raw.length>9000)return;let m;try{m=JSON.parse(raw)}catch(e){return}if(!m||m.id==id||!/^[a-z0-9]{4,12}$/.test(m.id))return;
   const n=String(m.n).slice(0,16),k=m.id;
+  if(topic==B+'k'){feed(n+' was killed by '+String(m.by).slice(0,16));return}
   if(topic.startsWith(B+'p/')){if(![m.x,m.y,m.a,m.alt].every(Number.isFinite))return;const p=peers.get(k),isNew=!p;peers.set(k,Object.assign(p||{},{n,x:m.x,y:m.y,a:m.a,alt:m.alt,s:Math.max(0,Math.min(9,m.s|0)),at:Date.now()}));if(isNew)refresh();return}
   if(m.type=='req'){ask.textContent='';label(ask,'You have got an ally request from '+n);ask.append(btn('Accept',()=>{rel[k]='ally';send(k,'yes');ask.style.display='none';refresh()}),btn('Decline',()=>{send(k,'no');ask.style.display='none'}));ask.style.display='block';ask.want=k}
   else if(m.type=='yes'){rel[k]='ally';say(n+' is now your ally')}else if(m.type=='no')say(n+' declined')
   else if(m.type=='war'){rel[k]='war';say(n+' declared war on you!')}
   else if(m.type=='offer'||m.type=='answer')voice(k,m.type,m.d);
-  else if(m.type=='hit'&&rel[k]=='war'&&state=='play')me.hp-=Math.max(0,Math.min(40,+m.d||0));refresh()})}
+  else if(m.type=='hit'&&rel[k]=='war'&&state=='play'){me.hp-=Math.max(0,Math.min(40,+m.d||0));lastHit={n,at:Date.now()}}refresh()})}
 setInterval(()=>{if(net&&net.connected&&state!='menu'&&me)net.publish(B+'p/'+id,JSON.stringify({id,n:name(),x:me.x|0,y:me.y|0,a:+me.a.toFixed(2),alt:me.alt|0,s:S.sel}));
  let gone=false;for(const[k,p]of peers)if(Date.now()-p.at>5000){peers.delete(k);gone=true}if(gone)refresh()},200);
 $('bite').addEventListener('click',()=>{for(const[k,p]of peers)if(rel[k]=='war'&&D(p,me)<55)send(k,'hit',T[S.sel][4])});
@@ -284,8 +287,9 @@ const vb=btn('Voice off',async()=>{if(mic){mic.getTracks().forEach(q=>q.stop());
  try{mic=await navigator.mediaDevices.getUserMedia({audio:true});vb.textContent='Voice ON';say('Allies with voice on can hear you')}catch(e){say('Allow the microphone for Colony')}});$('top').prepend(vb);
 setInterval(()=>{for(const[k,v]of calls){const p=peers.get(k);if(!p||rel[k]!='ally'||/failed|closed/.test(v.pc.connectionState)||(v.pc.connectionState!='connected'&&Date.now()-v.at>15000))hang(k);else v.au.volume=Math.max(.2,1-D(p,me)/2000)}
  if(mic&&state!='menu')for(const k of peers.keys())if(rel[k]=='ally'&&id<k&&!calls.has(k))post(k,start(k),'offer').catch(()=>hang(k))},3000);
+netDeath=by=>{feed(name()+' was killed by '+by);if(net)net.publish(B+'k',JSON.stringify({id,n:name(),by}))};
 // food bar and version
-const d4=draw;draw=()=>{d4();if(state=='menu'){text('v1.2',30,VH-10,12);return}const f=S.food||0;g.fillStyle='#000';g.fillRect(10,26,150,10);g.fillStyle='#f5a623';g.fillRect(10,26,Math.min(150,f*1.5),10);text('Food '+f,190,35,11);$('coins').textContent=S.coins+' DNA'};
+const d4=draw;draw=()=>{d4();if(state=='menu'){text('v1.3',30,VH-10,12);return}const f=S.food||0;g.fillStyle='#000';g.fillRect(10,26,150,10);g.fillStyle='#f5a623';g.fillRect(10,26,Math.min(150,f*1.5),10);text('Food '+f,190,35,11);$('coins').textContent=S.coins+' DNA'};
 })();
 
 ;(()=>{const X=THREE,M=c=>new X.MeshStandardMaterial({color:c,roughness:.9});
@@ -301,9 +305,9 @@ $('act').insertAdjacentHTML('beforeend','<button id="lk" style="right:132px;bott
 // bite only what the jaws touch
 $('bite').onclick=()=>{if(me.cd>0)return;me.cd=.45;const h={x:me.x+Math.cos(me.a)*18,y:me.y+Math.sin(me.a)*18};for(const b of bugs)if(D(h,b)<b.r+9&&me.alt<30){hit(b,T[S.sel][4]);if(S.sel==4)b.stun=1.5;if(S.sel==5)b.burn=4;if(S.sel==8)b.poison=5}};
 // eggs sit in the nest, then hatch
-$('egg').onclick=()=>{const cost=S.sel==6||S.sel==7?4:10,n=[...kids,...hatch].filter(k=>k.c==caste).length;
- if(!nest||D(nest,me)>120)return say('Stand in your colony to lay eggs');if(n>=cap(caste))return say(CN[caste]+' cap reached');if(S.coins<cost)return alertMsg(cost-S.coins);
- S.coins-=cost;save();hatch.push({c:caste,left:10});say(CN[caste]+' egg laid')};
+$('egg').onclick=()=>{const cost=price(caste),n=[...kids,...hatch].filter(k=>k.c==caste).length;
+ if(!nest||D(nest,me)>120)return say('Stand in your colony to lay eggs');if(n>=cap(caste))return say(CN[caste]+' cap reached');if((S.food||0)<cost)return say('You need '+(cost-(S.food||0))+' more food');
+ S.food-=cost;save();hatch.push({c:caste,left:10});say(CN[caste]+' egg laid')};
 const u=update;update=dt=>{const alt=me.alt||0,moving=joy&&(joy.dx||joy.dy);u(dt);
  const tree=trees.find(o=>D(o,me)<o.r+11);me.climbing=!!tree&&alt<600;if(tree){if(moving){me.vy=80}else if(alt>0){me.alt=alt;me.vy=0}}
  if(lock)me.a=Math.atan2(-Math.cos(yaw),-Math.sin(yaw));
@@ -321,3 +325,34 @@ let world,eggs=[];const prev=X.Scene.prototype.onBeforeRender;X.Scene.prototype.
   field(new X.SphereGeometry(1,8,5),M(0xffffff),500,i=>{const f=flowers[i];d.position.set(f.x,hy(f.x,f.y)+23,f.y);d.scale.set(10,3,10)});
   field(new X.SphereGeometry(1,8,5),M(0xffb300),500,i=>{const f=flowers[i];d.position.set(f.x,hy(f.x,f.y)+26,f.y);d.scale.set(4,3,4)})}
  hatch.forEach((e,i)=>{if(!eggs[i]){eggs[i]=new X.Mesh(new X.SphereGeometry(1,10,8),M(0xfff6dc));this.add(eggs[i])}const x=nest.x+(i%6)*9-22,z=nest.y+(i/6|0)*9+20,p=e.left<3?1+Math.sin(t*20)*.15:1;eggs[i].position.set(x,surf(x,z)+5,z);eggs[i].scale.set(4*p,5.5*p,4*p);eggs[i].visible=true});for(let i=hatch.length;i<eggs.length;i++)eggs[i].visible=false}})();
+
+;(()=>{const X=THREE;
+window.price=i=>Math.ceil([5,8,12,20,25][i]*(S.sel==6||S.sel==7?.5:1));
+const fd=document.createElement('div');fd.style.cssText='position:fixed;left:50%;top:52px;transform:translateX(-50%);z-index:12;pointer-events:none;text-align:center;font-weight:bold;font-size:13px;text-shadow:0 0 4px #000';document.body.appendChild(fd);
+window.feed=txt=>{const d=document.createElement('div');d.textContent=txt;fd.appendChild(d);setTimeout(()=>d.remove(),5000)};
+// every hit counts; kills give food by size, and the body falls over
+const h0=hit;hit=(b,d)=>{const hp=b.hp,dead=b.dead;h0(b,d);if(dead)return;dmg+=Math.max(0,Math.min(hp,d));
+ if(b.dead){const f=Math.max(1,Math.round(b.max/20));S.food=(S.food||0)+f;save();say('+'+f+' food and DNA');corpses.push({x:b.x,y:b.y,a:b.a,r:b.r,big:b.big,age:0})}};
+$('bite').addEventListener('click',()=>biteT=.25);
+// dirt blocks: build in front of you, at your own height, to make bridges
+$('sp').onclick=()=>{if(me.alt>40)return say('Land first');const x=me.x+Math.cos(me.a)*34,y=me.y+Math.sin(me.a)*34,old=balls.filter(b=>D(b,{x,y})<14),top=old.length?Math.max(...old.map(b=>b.top||0))+12:surf(me.x,me.y)+me.alt+(balls.some(b=>D(b,me)<19)?0:8);
+ if(balls.length>250)return say('Too many blocks. Carry some away');balls.push({x,y,top})};
+const s0=surf;window.surf=(x,z)=>{let y=s0(x,z);for(const b of balls)if(b.top>y&&Math.hypot(x-b.x,z-b.y)<19)y=b.top;return y};
+const u=update;update=dt=>{biteT-=dt;const x=me.x,y=me.y,floor=surf(x,y),hp=me.hp,bug=bugs.find(b=>D(b,me)<b.r+20);u(dt);
+ if(me.hp==100&&hp<=40){const by=lastHit&&Date.now()-lastHit.at<2000?lastHit.n:bug?(bug.big?'beetle':'bug'):'a bug';netDeath?netDeath(by):feed('You were killed by '+by);lastHit=null;return}
+ const feet=floor+me.alt;if(balls.some(b=>b.top-feet>20&&D(b,me)<19&&D(b,me)<Math.hypot(b.x-x,b.y-y))){me.x=x;me.y=y}
+ const now=surf(me.x,me.y);if(me.alt>0||floor-now>10)me.alt=Math.max(0,feet-now)};
+const pl=$('play').onclick;$('play').onclick=()=>{balls=[];corpses=[];dmg=0;pl()};
+let world,list=[],last=0;const prev=X.Scene.prototype.onBeforeRender;X.Scene.prototype.onBeforeRender=function(...a){prev.apply(this,a);if(state=='menu')return;
+ if(world!==this){world=this;list=[]}const dt=Math.min(.05,t-last);last=t;
+ for(const q of corpses){if(!q.m){q.m=mk3d(q.big?4:0,q.big?'#2c1840':'#3e5a1c');q.m.scale.setScalar(q.r/13);this.add(q.m)}q.age+=dt;const f=Math.min(1,q.age*3);q.m.position.set(q.x,surf(q.x,q.y)+f*q.r-Math.max(0,q.age-1)*q.r*1.5,q.y);q.m.rotation.set(f*3.14,-q.a,0);q.m.legs.forEach((l,i)=>l.rotation.z=Math.sin(q.age*30+i)*Math.max(0,.5-q.age*.4));if(q.age>2)this.remove(q.m)}
+ corpses=corpses.filter(q=>q.age<=2)};
+// fixed joystick made of twigs and leaves
+const leaf=(x,y,r,sz)=>`<g transform="translate(${x} ${y}) rotate(${r}) scale(${sz})"><path d="M-16 0Q0-13 16 0Q0 13-16 0Z" fill="#4f9a22" stroke="#1c430d"/><path d="M-16 0H14" stroke="#c9e88a"/></g>`;
+let art='<circle cx="65" cy="65" r="55" fill="#0004"/>';for(let i=0;i<10;i++)art+=`<path d="M10 65Q22 35 50 14" transform="rotate(${i*36} 65 65)" fill="none" stroke="${i%2?'#6b4224':'#8a5c36'}" stroke-width="5" stroke-linecap="round"/>`;
+for(let i=0;i<4;i++){const q=i*1.57;art+=leaf(65+Math.cos(q)*52,65+Math.sin(q)*52,i*90,.8)}
+const pad=document.createElement('div'),knob=document.createElement('div');pad.style.cssText='position:fixed;left:24px;bottom:20px;width:130px;height:130px;pointer-events:none;display:none';
+pad.innerHTML=`<svg width="130" height="130">${art}</svg>`;knob.innerHTML=`<svg width="56" height="56">${leaf(28,28,-45,1.7)}</svg>`;knob.style.cssText='position:absolute;left:37px;top:37px';pad.appendChild(knob);document.body.appendChild(pad);
+const set=(e)=>{const x=e.clientX-joy.x,y=e.clientY-joy.y,l=Math.max(45,Math.hypot(x,y));joy.dx=x/l;joy.dy=y/l};
+c.onpointerdown=e=>{const x=89,y=innerHeight-85;if(state!='play'||Math.hypot(e.clientX-x,e.clientY-y)>85)return;joy={id:e.pointerId,x,y,dx:0,dy:0};set(e)};
+const d=draw;draw=()=>{d();pad.style.display=state=='menu'?'none':'block';knob.style.transform=joy?`translate(${joy.dx*40}px,${joy.dy*40}px)`:'';if(state!='menu')text('Damage dealt '+Math.round(dmg),VW/2,VH-12,11)}})();
