@@ -1,0 +1,29 @@
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Arrange files
+        run: |
+          M=app/src/main
+          mkdir -p $M/assets $M/java/dev/colony/game $M/res/drawable
+          cp AndroidManifest.xml $M/
+          cp MainActivity.java $M/java/dev/colony/game/
+          cp ic_launcher.xml $M/res/drawable/
+          cp index.html world.js $M/assets/
+          echo "plugins { id 'com.android.application' version '8.5.2' apply false }" > build.gradle
+          echo "plugins { id 'com.android.application' }
+          android {
+            namespace 'dev.colony.game'
+            compileSdk 34
+            defaultConfig { applicationId 'dev.colony.game'; minSdk 24; targetSdk 34; versionCode 1; versionName '1.0' }
+          }" > app/build.gradle
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: Colony-apk, path: app/build/outputs/apk/debug/*.apk }
