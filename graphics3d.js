@@ -41,6 +41,7 @@ function hills(f){ground.getContext('2d').save();let q=ground.getContext('2d');q
  f.geometry.dispose();let p=f.geometry=new X.PlaneGeometry(W,W,200,200),a=p.attributes.position;for(let i=0;i<a.count;i++)a.setZ(i,hh(a.getX(i)+W/2,W/2-a.getY(i)));p.computeVertexNormals();
  let m=new X.Matrix4(),v=V(0,0,0);for(let o of scene.children){if(o===f||o.isLight||o===rain||o===sunL.target)continue;
   if(o.isInstancedMesh){for(let i=0;i<o.count;i++){o.getMatrixAt(i,m);v.setFromMatrixPosition(m);m.setPosition(v.x,v.y+hh(v.x,v.z),v.z);o.setMatrixAt(i,m)}o.instanceMatrix.needsUpdate=true}else o.position.y+=hh(o.position.x,o.position.z)}}
+window.mk3d=insect;
 function build(){built=ground;cache=new Map();hero=nestObj=null;heroKey=nestKey='';holeN=0;colony=null;scene=new X.Scene();scene.fog=new X.Fog(0x9cc4e4,450,1100);scene.background=new X.Color();lights(scene);
  let tex=new X.CanvasTexture(ground);tex.encoding=X.sRGBEncoding;tex.anisotropy=4;
  let f=add(scene,new X.PlaneGeometry(W,W),new X.MeshStandardMaterial({map:tex,bumpMap:tex,bumpScale:2,roughness:.95}),W/2,0,W/2);f.rotation.x=-Math.PI/2;f.castShadow=false;
@@ -122,16 +123,16 @@ function enter(isNew){let n=$('un').value.trim().toLowerCase(),p=$('pw').value,a
 function signed(n,a){user=n;S=a[n].data;save();shop();form.style.display='none';acc.textContent='Account: '+n;if(n=='spryreb')bubble()}
 $('li').onclick=()=>enter(false);$('su').onclick=()=>enter(true);
 const acc=document.createElement('button');acc.style.cssText='position:fixed;top:8px;right:8px;z-index:5';document.body.appendChild(acc);
-acc.onclick=()=>{if(confirm('Log out of '+user+'?')){keep();delete localStorage.colonySession;location.reload()}};
+let sure=0;acc.onclick=()=>{if(Date.now()-sure>3000){sure=Date.now();acc.textContent='Tap again to log out'}else{keep();delete localStorage.colonySession;location.reload()}};
 setInterval(()=>acc.style.display=state=='menu'&&user?'':'none',200);
-function bubble(){const b=el('DNA','position:fixed;left:20px;top:60px;z-index:30;width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#bff,#17a);display:flex;align-items:center;justify-content:center;font-weight:bold;touch-action:none');
- const p=el('<b>Give DNA coins</b><br><input id="amt" type="number" inputmode="numeric" style="width:160px;padding:8px"> <button id="give">Enter</button>','position:fixed;left:90px;top:60px;z-index:30;display:none;background:#222e;padding:10px;border-radius:12px');
+function bubble(){const b=el('DNA','position:fixed;left:20px;top:60px;z-index:30;width:38px;height:38px;font-size:11px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#bff,#17a);display:flex;align-items:center;justify-content:center;font-weight:bold;touch-action:none');
+ const p=el('<b>Give DNA coins</b><br><input id="amt" type="number" inputmode="numeric" style="width:160px;padding:8px"> <button id="give">Enter</button><br><button id="rst" style="margin-top:6px">Reset DNA coins</button>','position:fixed;left:90px;top:60px;z-index:30;display:none;background:#222e;padding:10px;border-radius:12px');
  let s=null,moved=false;
  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);s={x:e.clientX-b.offsetLeft,y:e.clientY-b.offsetTop,px:e.clientX,py:e.clientY};moved=false};
  b.onpointermove=e=>{if(!s)return;if(Math.hypot(e.clientX-s.px,e.clientY-s.py)>8)moved=true;if(moved){b.style.left=e.clientX-s.x+'px';b.style.top=e.clientY-s.y+'px'}};
  b.onpointerup=()=>{s=null;if(!moved)p.style.display=p.style.display=='none'?'block':'none'};
  const give=()=>{let n=Math.floor(Number($('amt').value));if(!(n>0))return;S.coins+=n;save();keep();shop();say('+'+n+' DNA');$('amt').value='';p.style.display='none'};
- $('give').onclick=give;$('amt').onkeydown=e=>{if(e.key=='Enter')give()}}
+ $('give').onclick=give;let rs=0;$('rst').onclick=()=>{if(Date.now()-rs>3000){rs=Date.now();$('rst').textContent='Tap again to reset';return}rs=0;$('rst').textContent='Reset DNA coins';S.coins=0;save();keep();shop();say('DNA coins reset')};$('amt').onkeydown=e=>{if(e.key=='Enter')give()}}
 {const n=localStorage.colonySession,a=load();if(n&&a[n])setTimeout(()=>signed(n,a))}
 // underground nest: dig tunnels, lay eggs, hatch workers
 const under=el('<canvas id="uc" width="480" height="320" style="position:static;width:min(96vw,108vh);height:auto"></canvas><div><button id="lay">Lay egg</button> <button id="up">Surface</button></div><div id="ui"></div>',full);under.style.display='none';
@@ -172,7 +173,7 @@ $('dig').onclick=()=>{if(!aim)return;let p={x:aim.x,y:aim.z};
  if(D(p,me)>170||p.x<60||p.y<60||p.x>W-60||p.y>W-60)return say('Too far. Tilt the camera down');
  if(water.some(o=>D(o,p)<o.r))return say('You can’t dig in water');
  if(holes.some(o=>D(o,p)<45))return say('Already dug here');
- holes.push(p);inHole=D(p,me)<18;if(R()<.2){S.coins++;save()}say('Hole dug. Walk in to go underground')};
+ holes.push(p);inHole=D(p,me)<18;say('Hole dug. Walk in to go underground')};
 const s2=$('play').onclick;$('play').onclick=()=>{yaw=0;tilt=.42;inHole=false;s2()};
 })();
 
@@ -232,3 +233,41 @@ const oa=X.Scene.prototype.onBeforeRender;X.Scene.prototype.onBeforeRender=funct
  if(!carried)carried=add(this,ball,dirt,0,0,0,6,6,6);carried.visible=!!held;carried.position.set(me.x+Math.cos(me.a)*25,hy(me.x,me.y)+me.alt+11,me.y+Math.sin(me.a)*25);
  kids.forEach(k=>{if(!k.g){k.g=new X.Group();if(S.sel==2)add(k.g,ball,green,0,14,0,9,9,1);else add(k.g,ball,food,8,6,0,3,3,3)}if(k.g.parent!==this)this.add(k.g);k.g.visible=!!k.load;k.g.position.set(k.x,hy(k.x,k.y),k.y)})};
 const d3=draw;draw=()=>{d3();if(state!='menu')$('coins').textContent='Food '+(S.food||0)+' | '+S.coins+' DNA'}})();
+
+;(()=>{const X=THREE,B='colonygame-v11/',id=Math.random().toString(36).slice(2,10),peers=new Map(),rel={};
+// same map for everyone
+const pl=$('play').onclick;$('play').onclick=()=>{const real=Math.random;let n=1234567;Math.random=()=>(n=n*16807%2147483647)/2147483647;try{pl()}finally{Math.random=real}};
+const name=()=>localStorage.colonySession||'player';
+const net=window.mqtt?mqtt.connect('wss://broker.hivemq.com:8884/mqtt'):null;
+const send=(to,type,d)=>net&&net.publish(B+'m/'+to,JSON.stringify({type,id,n:name(),d}));
+const box=css=>{const d=document.createElement('div');d.style.cssText='position:fixed;z-index:15;display:none;background:#10233aee;border:1px solid #6fa8dc;border-radius:10px;padding:8px;font-size:13px;'+css;document.body.appendChild(d);return d};
+const list=box('left:50%;top:56px;transform:translateX(-50%);max-height:70vh;overflow:auto;min-width:280px;touch-action:pan-y'),ask=box('left:50%;top:30%;transform:translateX(-50%);text-align:center');
+const btn=(txt,fn)=>{const b=document.createElement('button');b.textContent=txt;b.style.margin='3px';b.onclick=fn;return b};
+const label=(p,txt)=>{const d=document.createElement('div');d.textContent=txt;p.appendChild(d);return d};
+function refresh(){if(list.style.display=='none')return;list.textContent='';label(list,!net||!net.connected?'Not connected. Check your internet.':peers.size?'Players in the map':'No other players online yet');
+ for(const[k,p]of peers){const row=label(list,p.n+(rel[k]?' ('+rel[k]+')':'')+' ');
+  row.append(btn('Be allies',()=>{send(k,'req');say('Ally request sent to '+p.n)}),btn('Declare war',()=>{rel[k]='war';send(k,'war');refresh()}))}}
+const dip=btn('Diplomacy',()=>{list.style.display=list.style.display=='none'?'block':'none';refresh()});$('top').prepend(dip);
+setInterval(()=>{if(state=='menu')list.style.display=ask.style.display='none'},300);
+if(net){net.on('connect',()=>{net.subscribe(B+'p/+');net.subscribe(B+'m/'+id)});
+ net.on('message',(topic,raw)=>{if(raw.length>400)return;let m;try{m=JSON.parse(raw)}catch(e){return}if(!m||m.id==id||!/^[a-z0-9]{4,12}$/.test(m.id))return;
+  const n=String(m.n).slice(0,16),k=m.id;
+  if(topic.startsWith(B+'p/')){if(![m.x,m.y,m.a,m.alt].every(Number.isFinite))return;const p=peers.get(k),isNew=!p;peers.set(k,Object.assign(p||{},{n,x:m.x,y:m.y,a:m.a,alt:m.alt,s:Math.max(0,Math.min(9,m.s|0)),at:Date.now()}));if(isNew)refresh();return}
+  if(m.type=='req'){ask.textContent='';label(ask,'You have got an ally request from '+n);ask.append(btn('Accept',()=>{rel[k]='ally';send(k,'yes');ask.style.display='none';refresh()}),btn('Decline',()=>{send(k,'no');ask.style.display='none'}));ask.style.display='block';ask.want=k}
+  else if(m.type=='yes'){rel[k]='ally';say(n+' is now your ally')}else if(m.type=='no')say(n+' declined')
+  else if(m.type=='war'){rel[k]='war';say(n+' declared war on you!')}
+  else if(m.type=='hit'&&rel[k]=='war'&&state=='play')me.hp-=Math.max(0,Math.min(40,+m.d||0));refresh()})}
+setInterval(()=>{if(net&&net.connected&&state!='menu'&&me)net.publish(B+'p/'+id,JSON.stringify({id,n:name(),x:me.x|0,y:me.y|0,a:+me.a.toFixed(2),alt:me.alt|0,s:S.sel}));
+ let gone=false;for(const[k,p]of peers)if(Date.now()-p.at>5000){peers.delete(k);gone=true}if(gone)refresh()},200);
+$('bite').addEventListener('click',()=>{for(const[k,p]of peers)if(rel[k]=='war'&&D(p,me)<55)send(k,'hit',T[S.sel][4])});
+const tag=(txt,col,through)=>{const v=document.createElement('canvas');v.width=256;v.height=128;const q=v.getContext('2d');q.textAlign='center';q.fillStyle=col;q.strokeStyle='#000';q.lineWidth=5;q.font='bold 34px sans-serif';q.strokeText(txt,128,45);q.fillText(txt,128,45);
+ if(through){q.beginPath();q.moveTo(100,62);q.lineTo(156,62);q.lineTo(128,112);q.fill();q.stroke()}
+ const sp=new X.Sprite(new X.SpriteMaterial({map:new X.CanvasTexture(v),depthTest:!through,sizeAttenuation:false,transparent:true}));sp.scale.set(.2,.1,1);sp.position.y=55;sp.renderOrder=999;return sp};
+const prev=X.Scene.prototype.onBeforeRender;X.Scene.prototype.onBeforeRender=function(...a){prev.apply(this,a);if(state=='menu')return;const sc=this,m=sc.userData.net||(sc.userData.net=new Map());
+ for(const[k,o]of m)if(!peers.has(k)){sc.remove(o);m.delete(k)}
+ for(const[k,p]of peers){let o=m.get(k);const key=p.s+(rel[k]||'');if(o&&o.key!==key){sc.remove(o);o=null}
+  if(!o){o=new X.Group();o.key=key;o.bug=mk3d(p.s,0,true);o.add(o.bug,tag(p.n,rel[k]=='ally'?'#3f6':rel[k]=='war'?'#f55':'#fff',rel[k]=='ally'));m.set(k,o);sc.add(o)}
+  o.position.set(p.x,hy(p.x,p.y)+p.alt,p.y);o.bug.rotation.y=-p.a}};
+// food bar and version
+const d4=draw;draw=()=>{d4();if(state=='menu'){text('v1.1',30,VH-10,12);return}const f=S.food||0;g.fillStyle='#000';g.fillRect(10,26,150,10);g.fillStyle='#f5a623';g.fillRect(10,26,Math.min(150,f*1.5),10);text('Food '+f,190,35,11);$('coins').textContent=S.coins+' DNA'};
+})();
