@@ -10,22 +10,26 @@ jobs:
           M=app/src/main
           mkdir -p $M/assets $M/java/dev/colony/game $M/res/drawable
           cp AndroidManifest.xml $M/
+          sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/><application#' $M/AndroidManifest.xml
           cp MainActivity.java $M/java/dev/colony/game/
           if [ -f icon.png ]; then cp icon.png $M/res/drawable/ic_launcher.png; else cp ic_launcher.xml $M/res/drawable/; fi
           cp index.html world.js graphics3d.js $M/assets/
           (cd $M/assets
+          sed -i "s#R=Math.random,#R=()=>Math.random(),#; s#S.coins++;save();say('Fungus farm: +1 DNA')#S.food=(S.food||0)+1;save()#" index.html
+          sed -i 's#S.coins+=R()<.15?1:0;##' world.js
           sed -i 's#W=3000;#W=5000;#; s#{length:55}#{length:130}#; s#t%90>55#t%1800>600\&\&t%1800<1200#' index.html
           sed -i 's#{length:45}#{length:120}#; s#{length:22}#{length:55}#; s#{length:110}#{length:260}#' index.html world.js
           sed -i "s#ground=cv(W,W);let p=ground.getContext('2d');#ground=cv(W/2,W/2);let p=ground.getContext('2d');p.scale(.5,.5);#; s#i<30000#i<80000#; s#i<2500;#i<7000;#; s#t%120>80#t%7200>6600#; s#(t%90-25)/90#(t%1800)/1800#" world.js)
           curl -fL https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js -o $M/assets/three.min.js
-          echo '<script src="three.min.js"></script><script src="graphics3d.js"></script>' >> $M/assets/index.html
+          curl -fL https://cdn.jsdelivr.net/npm/mqtt@4.3.7/dist/mqtt.min.js -o $M/assets/mqtt.min.js
+          echo '<script src="three.min.js"></script><script src="mqtt.min.js"></script><script src="graphics3d.js"></script>' >> $M/assets/index.html
           echo "plugins { id 'com.android.application' version '8.5.2' apply false }" > build.gradle
           echo "plugins { id 'com.android.application' }
           android {
             namespace 'dev.colony.game'
             compileSdk 34
             signingConfigs { debug { storeFile file('../colony.keystore'); storeType 'pkcs12'; storePassword 'colony123'; keyAlias 'colony'; keyPassword 'colony123' } }
-            defaultConfig { applicationId 'dev.colony.game'; minSdk 24; targetSdk 34; versionCode System.getenv('GITHUB_RUN_NUMBER').toInteger(); versionName '1.0' }
+            defaultConfig { applicationId 'dev.colony.game'; minSdk 24; targetSdk 34; versionCode System.getenv('GITHUB_RUN_NUMBER').toInteger(); versionName '1.1' }
           }" > app/build.gradle
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
