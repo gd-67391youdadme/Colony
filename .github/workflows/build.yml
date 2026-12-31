@@ -12,7 +12,9 @@ jobs:
           cp AndroidManifest.xml $M/
           cp MainActivity.java $M/java/dev/colony/game/
           cp ic_launcher.xml $M/res/drawable/
-          cp index.html world.js $M/assets/
+          cp index.html world.js graphics3d.js $M/assets/
+          curl -fL https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js -o $M/assets/three.min.js
+          echo '<script src="three.min.js"></script><script src="graphics3d.js"></script>' >> $M/assets/index.html
           echo "plugins { id 'com.android.application' version '8.5.2' apply false }" > build.gradle
           echo "plugins { id 'com.android.application' }
           android {
