@@ -371,3 +371,5 @@ c.onpointerdown=e=>{const x=89,y=innerHeight-85;if(state!='play'||Math.hypot(e.c
 const d=draw;draw=()=>{d();pad.style.display=state=='menu'?'none':'block';knob.style.transform=joy?`translate(${joy.dx*40}px,${joy.dy*40}px)`:'';if(state!='menu')text('Damage dealt '+Math.round(dmg),VW/2,VH-12,11)}})();
 
 [0,500,2000,6000,12000,15000,30000,60000,90000,250000].forEach((p,i)=>T[i][1]=p);
+// every Play press starts with no food and no colony
+;(()=>{const pl=$('play').onclick;$('play').onclick=()=>{pl();S.food=0;kids=[];hatch=[];nest=null;held=null;save()}})();
