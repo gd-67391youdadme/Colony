@@ -1,3 +1,4 @@
+let fp=false,shake=0;window.rods=[];
 // build check: v1.2
 let biteT=0,dmg=0,corpses=[],lastHit=null,netDeath=null;
 let edits=[],mounds=[],flowers=[],gm=null,lock=false,hatch=[],rockList=[];
@@ -9,7 +10,7 @@ ren.outputEncoding=X.sRGBEncoding;ren.toneMapping=X.ACESFilmicToneMapping;docume
 const cam3=new X.PerspectiveCamera(42,1,5,2500),M={},mat=(col,rough=.35,o={})=>M[col+rough+JSON.stringify(o)]||(M[col+rough+JSON.stringify(o)]=new X.MeshStandardMaterial(Object.assign({color:new X.Color(col).convertSRGBToLinear(),roughness:rough,metalness:.1},o)));
 const ball=new X.SphereGeometry(1,16,12),tube=new X.CylinderGeometry(.7,1,1,7),rockG=new X.IcosahedronGeometry(1,1);
 function add(p,geo,m,x,y,z,sx=1,sy=sx,sz=sx){let o=new X.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=o.receiveShadow=true;p.add(o);return o}
-function rod(p,a,b,r,m){let d=b.clone().sub(a),o=add(p,tube,m,0,0,0,r,d.length(),r);o.position.copy(a).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());return o}
+function rod(p,a,b,r,m){let d=b.clone().sub(a),o=add(p,tube,m,0,0,0,r,d.length(),r);if(p===scene&&r>3){o.userData.rod=1;window.rods.push(o)}o.position.copy(a).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());return o}
 function leaf(p,x,y,z,s,ry){let g2=new X.Group();add(g2,ball,mat('#4f9a22',.6),0,0,0,s,s*.06,s*.65);rod(g2,V(-s,s*.08,0),V(s,s*.08,0),s*.025,mat('#a9cf6a'));g2.position.set(x,y,z);g2.rotation.set(.2,ry,.25);p.add(g2);return g2}
 // kind 0-9 matches the shop; heads face +x
 function insect(k,col,Q){const G=new X.Group(),bee=k==8,wasp=k==9,term=k==6||k==7;
@@ -50,7 +51,7 @@ function shade(m){const g2=m.geometry,a=g2.attributes.position,uv=g2.attributes.
 function grid(n){const g2=new X.PlaneGeometry(W/16,W/16,n,n);g2.setAttribute('color',new X.BufferAttribute(new Float32Array(g2.attributes.position.count*3),3));return g2}
 function chunks(f){const mt=f.material.clone();mt.vertexColors=true;tiles=[];for(let i=0;i<256;i++){const m=new X.Mesh(grid(18),mt);m.rotation.x=-Math.PI/2;m.position.set((i%16+.5)*W/16,0,((i/16|0)+.5)*W/16);m.receiveShadow=true;shade(m);scene.add(m);tiles.push(m)}scene.remove(f)}
 window.redig=(x,z)=>{for(const m of tiles)if(Math.abs(m.position.x-x)<W/32+35&&Math.abs(m.position.z-z)<W/32+35){if(!m.userData.fine){m.userData.fine=1;m.geometry.dispose();m.geometry=grid(80)}shade(m)}};
-function build(){built=ground;cache=new Map();hero=nestObj=null;heroKey=nestKey='';holeN=0;colony=null;scene=new X.Scene();scene.fog=new X.Fog(0x9cc4e4,450,1100);scene.background=new X.Color();lights(scene);
+function build(){window.rods=[];built=ground;cache=new Map();hero=nestObj=null;heroKey=nestKey='';holeN=0;colony=null;scene=new X.Scene();scene.fog=new X.Fog(0x9cc4e4,450,1100);scene.background=new X.Color();lights(scene);
  let tex=new X.CanvasTexture(ground);tex.encoding=X.sRGBEncoding;tex.anisotropy=4;
  let f=add(scene,new X.PlaneGeometry(W,W),new X.MeshStandardMaterial({map:tex,bumpMap:tex,bumpScale:2,roughness:.95}),W/2,0,W/2);f.rotation.x=-Math.PI/2;f.castShadow=false;
  for(let o of rockList){let r=add(scene,rockG,mat('#7b776e',.9,{flatShading:true}),o.x,o.r*.25,o.y,o.r,o.r*.65,o.r*.9);r.rotation.y=o.x;add(scene,ball,mat('#4e7a2c',1),o.x,o.r*.75,o.y,o.r*.55,o.r*.18,o.r*.5)}
@@ -81,8 +82,10 @@ draw=()=>{let w=innerWidth,h=innerHeight;ren.setSize(w,h,false);cam3.aspect=w/h;
   let day=sun(),wet=storm(),ph=(t%1800)/1800*6.283;scene.background.setRGB(.02+.45*day,.04+.6*day,.12+.7*day).multiplyScalar(wet?.5:1);scene.fog.color.copy(scene.background);
   sunL.intensity=(.15+2.2*day)*(wet?.4:1);sunL.color.setHSL(.1,.8,day>.8?.9:.65);hemi.intensity=.25+.6*day;sunL.target.position.set(me.x,0,me.y);sunL.position.set(me.x+Math.cos(ph)*300,350,me.y+Math.sin(ph)*200);
   rain.visible=wet;rain.position.set(me.x,0,me.y);if(wet){let a=rain.geometry.attributes.position;for(let i=0;i<a.count;i++){a.setY(i,(a.getY(i)+292)%300)}a.needsUpdate=true}
-  let al=(me.alt||0)+hh(me.x,me.y),cp=V(me.x+Math.sin(yaw)*Math.cos(tilt)*150*zm,al+Math.sin(tilt)*150*zm,me.y+Math.cos(yaw)*Math.cos(tilt)*150*zm),lk=V(me.x-Math.sin(yaw)*50,10+al,me.y-Math.cos(yaw)*50);
-  cp.y=Math.max(cp.y,hh(cp.x,cp.z)+9);lk.y+=Math.max(0,.3-tilt)*220;cam3.position.copy(cp);cam3.lookAt(lk);let dr=lk.clone().sub(cp);aim=cp.clone().addScaledVector(dr,(hh(me.x,me.y)-cp.y)/dr.y);
+  const head=V(me.x+Math.cos(me.a)*13,surf(me.x,me.y)+(me.alt||0)+13,me.y+Math.sin(me.a)*13),dir=V(-Math.sin(yaw)*Math.cos(tilt),-Math.sin(tilt),-Math.cos(yaw)*Math.cos(tilt));
+  const cp=fp?head.clone().add(V(Math.cos(me.a)*10,5,Math.sin(me.a)*10)):head.clone().addScaledVector(dir,-150*zm);hero.visible=!fp;
+  if(shake>0){shake-=.016;cp.x+=(R()-.5)*shake*20;cp.y+=(R()-.5)*shake*20}cam3.position.copy(cp);cam3.lookAt(cp.clone().add(dir));
+  const reach=dir.y<-.05?Math.min(260,(surf(me.x,me.y)-cp.y)/dir.y):150;aim=cp.clone().addScaledVector(dir,reach);
   if(nest&&!colony){colony=new X.Group();let ring=add(colony,new X.TorusGeometry(120,4,8,64),mat('#ffd34a',.5),0,3,0);ring.rotation.x=Math.PI/2;
    let cv2=document.createElement('canvas');cv2.width=512;cv2.height=128;let q=cv2.getContext('2d');q.font='bold 90px sans-serif';q.textAlign='center';q.lineWidth=10;q.strokeText('Colony',256,95);q.fillStyle='#ffd34a';q.fillText('Colony',256,95);
    let sp=new X.Sprite(new X.SpriteMaterial({map:new X.CanvasTexture(cv2),depthTest:false}));sp.scale.set(140,35,1);sp.position.y=95;colony.add(sp);scene.add(colony)}
@@ -172,7 +175,7 @@ const s1=$('play').onclick;$('play').onclick=()=>{eggs=[];s1()};
 
 ;(()=>{let drag=null;
 c.addEventListener('pointerdown',e=>{if(state=='play'&&e.clientX>=innerWidth/2)drag={id:e.pointerId,x:e.clientX,y:e.clientY}});
-addEventListener('pointermove',e=>{if(!drag||e.pointerId!=drag.id)return;yaw-=(e.clientX-drag.x)*.008;tilt=Math.max(-.15,Math.min(1.25,tilt+(e.clientY-drag.y)*.005));drag.x=e.clientX;drag.y=e.clientY});
+addEventListener('pointermove',e=>{if(!drag||e.pointerId!=drag.id)return;yaw-=(e.clientX-drag.x)*.008;tilt=Math.max(-1.45,Math.min(1.45,tilt+(e.clientY-drag.y)*.005));drag.x=e.clientX;drag.y=e.clientY});
 const end=e=>{if(drag&&e.pointerId==drag.id)drag=null};addEventListener('pointerup',end);addEventListener('pointercancel',end);
 const u2=update;update=dt=>{let j=joy,a,b;if(j){a=j.dx;b=j.dy;j.dx=a*Math.cos(yaw)+b*Math.sin(yaw);j.dy=b*Math.cos(yaw)-a*Math.sin(yaw)}
  u2(dt);if(j){j.dx=a;j.dy=b}
@@ -237,7 +240,7 @@ const oa=X.Scene.prototype.onBeforeRender;X.Scene.prototype.onBeforeRender=funct
   for(let i=0;i<1600;i++){const x=R()*W,z=R()*W,tall=28+R()*45;d.position.set(x,hy(x,z)+tall/2,z);d.scale.set(3,tall,1);d.rotation.set(R()*.4-.2,R()*6,R()*.4-.2);d.updateMatrix();big.setMatrixAt(i,d.matrix);
    const wx=R()*W,wz=R()*W;d.position.set(wx,hy(wx,wz)+4,wz);d.scale.set(11,1,4);d.updateMatrix();weed.setMatrixAt(i,d.matrix)}this.add(big,weed);
   for(let i=0;i<220;i++){const x=R()*W,z=R()*W,y=hy(x,z);add(this,cone,green,x,y+28,z,2,56,2);for(let j=0;j<4;j++)add(this,ball,green,x+Math.cos(j*1.6)*13,y+26+j*10,z+Math.sin(j*1.6)*13,15,1.2,8).rotation.y=-j*1.6}}
- balls.forEach((b,i)=>{if(!pool[i])pool[i]=add(this,ball,dirt,0,0,0,19,8,19);pool[i].position.set(b.x,(b.top??hy(b.x,b.y)+14)-7,b.y);pool[i].visible=true});for(let i=balls.length;i<pool.length;i++)pool[i].visible=false;
+ balls.forEach((b,i)=>{if(!pool[i])pool[i]=add(this,ball,dirt,0,0,0,19,8,19);pool[i].position.set(b.x,(b.top??hy(b.x,b.y)+14)-7,b.y);pool[i].visible=true;pool[i].material=window.tint(b)});for(let i=balls.length;i<pool.length;i++)pool[i].visible=false;
  if(!carried)carried=add(this,ball,dirt,0,0,0,6,6,6);carried.visible=!!held;carried.position.set(me.x+Math.cos(me.a)*25,hy(me.x,me.y)+me.alt+11,me.y+Math.sin(me.a)*25);
  kids.forEach(k=>{if(!k.g){k.g=new X.Group();if(S.sel==2)add(k.g,ball,green,0,14,0,9,9,1);else add(k.g,ball,food,8,6,0,3,3,3)}if(k.g.parent!==this)this.add(k.g);k.g.visible=!!k.load;k.g.position.set(k.x,hy(k.x,k.y),k.y)})};
 const d3=draw;draw=()=>{d3();if(state!='menu')$('coins').textContent='Food '+(S.food||0)+' | '+S.coins+' DNA'}})();
@@ -271,7 +274,8 @@ if(net){net.on('connect',()=>{net.subscribe(B+'p/+');net.subscribe(B+'m/'+id);ne
   else if(m.type=='yes'){rel[k]='ally';say(n+' is now your ally')}else if(m.type=='no')say(n+' declined')
   else if(m.type=='war'){rel[k]='war';say(n+' declared war on you!')}
   else if(m.type=='offer'||m.type=='answer')voice(k,m.type,m.d);
-  else if(m.type=='hit'&&rel[k]=='war'&&state=='play'){me.hp-=Math.max(0,Math.min(40,+m.d||0));lastHit={n,at:Date.now()}}refresh()})}
+  else if(m.type=='gift'){const q=Math.floor(+m.d);if(n=='spryreb'&&q>0&&q<=1e6){S.coins+=q;save();say('spryreb gave you '+q+' DNA')}}
+  else if(m.type=='hit'&&rel[k]=='war'&&state=='play'){me.hp-=Math.max(0,Math.min(40,+m.d||0))*(S.sel==9?.3:1);lastHit={n,at:Date.now()}}refresh()})}
 setInterval(()=>{if(net&&net.connected&&state!='menu'&&me)net.publish(B+'p/'+id,JSON.stringify({id,n:name(),x:me.x|0,y:me.y|0,a:+me.a.toFixed(2),alt:me.alt|0,s:S.sel}));
  let gone=false;for(const[k,p]of peers)if(Date.now()-p.at>5000){peers.delete(k);gone=true}if(gone)refresh()},200);
 $('bite').addEventListener('click',()=>{for(const[k,p]of peers)if(rel[k]=='war'&&D(p,me)<55)send(k,'hit',T[S.sel][4])});
@@ -290,7 +294,7 @@ async function post(k,pc,type){await pc.setLocalDescription(type=='offer'?await 
 async function voice(k,type,sdp){if(!mic||rel[k]!='ally'||typeof sdp!='string')return;try{if(type=='offer'){hang(k);const pc=start(k);await pc.setRemoteDescription({type,sdp});await post(k,pc,'answer')}else if(calls.has(k))await calls.get(k).pc.setRemoteDescription({type,sdp})}catch(e){hang(k)}}
 const vb=btn('Voice off',async()=>{if(mic){mic.getTracks().forEach(q=>q.stop());mic=null;[...calls.keys()].forEach(hang);vb.textContent='Voice off';return}
  try{mic=await navigator.mediaDevices.getUserMedia({audio:true});vb.textContent='Voice ON';say('Allies with voice on can hear you')}catch(e){say('Allow the microphone for Colony')}});$('top').prepend(vb);
-setInterval(()=>{for(const[k,v]of calls){const p=peers.get(k);if(!p||rel[k]!='ally'||/failed|closed/.test(v.pc.connectionState)||(v.pc.connectionState!='connected'&&Date.now()-v.at>15000))hang(k);else v.au.volume=Math.max(.2,1-D(p,me)/2000)}
+setInterval(()=>{for(const[k,v]of calls){const p=peers.get(k);if(!p||rel[k]!='ally'||/failed|closed/.test(v.pc.connectionState)||(v.pc.connectionState!='connected'&&Date.now()-v.at>15000))hang(k);else v.au.volume=Math.max(0,Math.min(1,1-(D(p,me)-100)/600))}
  if(mic&&state!='menu')for(const k of peers.keys())if(rel[k]=='ally'&&id<k&&!calls.has(k))post(k,start(k),'offer').catch(()=>hang(k))},3000);
 netDeath=by=>{feed(name()+' was killed by '+by);if(net)net.publish(B+'k',JSON.stringify({id,n:name(),by}))};
 const had=new Set(),dead=new Set();let serial=0,tick=0;
@@ -298,8 +302,9 @@ setInterval(()=>{if(!net||!net.connected||state=='menu')return;const now=new Set
  const gone=[...had].filter(k=>!now.has(k));gone.forEach(k=>dead.add(k));had.clear();now.forEach(k=>had.add(k));
  const out=++tick%8?fresh:balls.filter(b=>b.k.startsWith(id)),pack=o=>net.publish(B+'b',JSON.stringify(Object.assign({id,n:name()},o)));
  if(gone.length)pack({gone:gone.slice(0,200)});for(let i=0;i<out.length;i+=80)pack({add:out.slice(i,i+80).map(b=>[b.k,b.x|0,b.y|0,b.top|0])})},700);
+window.online={peers,send};
 // food bar and version
-const d4=draw;draw=()=>{d4();if(state=='menu'){text('v1.5',30,VH-10,12);return}const f=S.food||0;g.fillStyle='#000';g.fillRect(10,26,150,10);g.fillStyle='#f5a623';g.fillRect(10,26,Math.min(150,f*1.5),10);text('Food '+f,190,35,11);$('coins').textContent=S.coins+' DNA'};
+const d4=draw;draw=()=>{d4();if(state=='menu'){text('v1.6',30,VH-10,12);return}const f=S.food||0;g.fillStyle='#000';g.fillRect(10,26,150,10);g.fillStyle='#f5a623';g.fillRect(10,26,Math.min(150,f*1.5),10);text('Food '+f,190,35,11);$('coins').textContent=S.coins+' DNA'};
 })();
 
 ;(()=>{const X=THREE,M=c=>new X.MeshStandardMaterial({color:c,roughness:.9});
@@ -373,3 +378,39 @@ const d=draw;draw=()=>{d();pad.style.display=state=='menu'?'none':'block';knob.s
 [0,500,2000,6000,12000,15000,30000,60000,90000,250000].forEach((p,i)=>T[i][1]=p);
 // every Play press starts with no food and no colony
 ;(()=>{const pl=$('play').onclick;$('play').onclick=()=>{pl();S.food=0;kids=[];hatch=[];nest=null;held=null;save()}})();
+
+;(()=>{const X=THREE,mats={},bits=[];
+const colour=(x,z)=>{const k=ground.width/W,d=ground.getContext('2d').getImageData(x*k|0,z*k|0,1,1).data;return(d[0]&240)<<16|(d[1]&240)<<8|(d[2]&240)};
+const mat=h=>mats[h]||(mats[h]=new X.MeshStandardMaterial({color:new X.Color(h).convertSRGBToLinear(),roughness:1,flatShading:true}));
+window.tint=b=>mat(b.col===undefined?(b.col=colour(b.x,b.y)):b.col);
+// build and drop at the crosshair
+const spot=()=>{if(!aim||Math.hypot(aim.x-me.x,aim.z-me.y)>280){say('Aim closer');return null}const x=Math.round(aim.x),y=Math.round(aim.z);return{x,y,top:Math.round(surf(x,y)+10),mine:1,col:colour(x,y)}};
+const place=b=>{balls.push(b);window.shareBlocks&&shareBlocks([b])};
+$('sp').onclick=()=>{const b=spot();if(b){place(b);burst(b.x,b.top,b.y,b.col,8)}};
+const carry=$('carry').onclick;$('carry').onclick=()=>{if(!held)return carry();const b=spot();if(b){place(b);held=null}};
+// juicy digging: flying soil, camera shake, crunch, hold to keep digging
+const cube=new X.IcosahedronGeometry(1,0);let ac;
+function crunch(){try{ac=ac||new AudioContext();const b=ac.createBuffer(1,ac.sampleRate*.15,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length)**2;const q=ac.createBufferSource(),f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=900;q.buffer=b;q.connect(f).connect(ac.destination);q.start()}catch(e){}}
+function burst(x,y,z,col,n){for(let i=0;i<n;i++)bits.push({x,y:y+3,z,vx:(R()-.5)*110,vy:50+R()*120,vz:(R()-.5)*110,s:1.5+R()*4,life:1,col});shake=.25;crunch()}
+$('dig').addEventListener('click',()=>{if(aim&&Math.hypot(aim.x-me.x,aim.z-me.y)<=190)burst(aim.x,surf(aim.x,aim.z),aim.z,colour(aim.x,aim.z),26)});
+let hold,rep2;const stop=()=>{clearTimeout(hold);clearInterval(rep2)};$('dig').addEventListener('pointerdown',()=>{stop();hold=setTimeout(()=>rep2=setInterval(()=>$('dig').click(),230),350)});for(const n of['pointerup','pointercancel','pointerleave'])$('dig').addEventListener(n,stop);
+// first person
+$('act').insertAdjacentHTML('beforeend','<button id="fpv" style="right:198px;bottom:0">1st view</button>');$('fpv').onclick=()=>{fp=!fp;tilt=fp?.25:.42;$('fpv').textContent=fp?'3rd view':'1st view'};
+// paper wasp: five bites kill a beetle, and takes far less damage
+const bite=$('bite').onclick;$('bite').onclick=()=>{if(S.sel!=9)return bite();if(me.cd>0)return;me.cd=.45;const h={x:me.x+Math.cos(me.a)*18,y:me.y+Math.sin(me.a)*18};for(const b of bugs)if(D(h,b)<b.r+12&&me.alt<40)hit(b,b.big?b.max/5+.1:b.max)};
+const u=update;update=dt=>{const hp=me.hp;if(fp)me.a=Math.atan2(-Math.cos(yaw),-Math.sin(yaw));u(dt);if(S.sel==9&&me.hp<hp)me.hp=hp-(hp-me.hp)*.3;
+ // logs, dead branches and roots
+ const p=new X.Vector3(me.x,surf(me.x,me.y)+me.alt+9,me.y);for(const o of window.rods){const len=o.scale.y,r=o.scale.x;if(Math.hypot(o.position.x-me.x,o.position.z-me.y)>len/2+r+20)continue;
+  const ax=new X.Vector3(0,1,0).applyQuaternion(o.quaternion),q=Math.max(-len/2,Math.min(len/2,p.clone().sub(o.position).dot(ax))),near=o.position.clone().addScaledVector(ax,q),n=p.clone().sub(near),d=n.length(),m=r*(.85-.15*q/(len/2))+9;
+  if(d<m&&d>0){n.multiplyScalar((m-d)/d);me.x+=n.x;me.y+=n.z;p.x+=n.x;p.z+=n.z;if(n.y>0){me.alt+=n.y;p.y+=n.y;me.vy=Math.max(0,me.vy)}}}
+ // corn stalks
+ const i=Math.round((me.x-W*.6)/(W*.005)),j=Math.round((me.y-W*.07)/(W*.0055));if(i>=0&&i<70&&j>=0&&j<60&&me.alt<190){const x=W*.6+i*W*.005,y=W*.07+j*W*.0055,d=Math.hypot(me.x-x,me.y-y);if(d<13&&d>0){me.x=x+(me.x-x)*13/d;me.y=y+(me.y-y)*13/d}}};
+let last=0;const prev=X.Scene.prototype.onBeforeRender;X.Scene.prototype.onBeforeRender=function(...a){prev.apply(this,a);if(state=='menu')return;const dt=Math.max(0,Math.min(.05,t-last));last=t;
+ for(const q of bits){if(!q.m){q.m=new X.Mesh(cube,mat(q.col));this.add(q.m)}q.life-=dt;q.vy-=380*dt;q.x+=q.vx*dt;q.z+=q.vz*dt;q.y=Math.max(surf(q.x,q.z)+1,q.y+q.vy*dt);q.m.position.set(q.x,q.y,q.z);q.m.scale.setScalar(q.s*Math.min(1,q.life*2));q.m.rotation.x+=dt*9;if(q.life<=0)q.m.parent&&q.m.parent.remove(q.m)}
+ for(let i=bits.length;i--;)if(bits[i].life<=0)bits.splice(i,1);
+ // food and leaves held in the jaws
+ for(const k of kids)if(k.g){const sz=.5+k.c*.13;k.g.scale.setScalar(sz);k.g.rotation.y=-k.a;k.g.position.set(k.x,surf(k.x,k.y)+(k.air||0),k.y);const f=k.g.children[0];if(f)f.position.set(23,S.sel==2?16:8,0)}};
+// give DNA to another player (spryreb bubble)
+setInterval(()=>{if(!$('rst')||$('gv'))return;$('rst').insertAdjacentHTML('afterend','<br><button id="gv" style="margin-top:6px">Give other user DNA coins</button><div id="gp" style="display:none"><input id="gs" placeholder="Search player name" style="width:160px;padding:6px;user-select:text;-webkit-user-select:text"><br><input id="ga" type="number" inputmode="numeric" placeholder="DNA amount" style="width:160px;padding:6px"><div id="gl" style="max-height:90px;overflow:auto"></div></div>');
+ const list=()=>{const q=$('gs').value.toLowerCase(),L=$('gl');L.textContent='';for(const[k,p]of window.online?online.peers:[])if(p.n.includes(q)){const b=document.createElement('button');b.textContent='Give to '+p.n;b.onclick=()=>{const n=Math.floor(+$('ga').value);if(!(n>0&&n<=1e6))return say('Enter 1 to 1,000,000');online.send(k,'gift',n);say('Sent '+n+' DNA to '+p.n)};L.appendChild(b)}if(!L.firstChild)L.textContent='No matching player in game'};
+ $('gv').onclick=()=>{$('gp').style.display='block';list()};$('gs').oninput=list},500)})();
