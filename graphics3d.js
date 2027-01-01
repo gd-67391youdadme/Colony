@@ -273,9 +273,10 @@ function refresh(){if(list.style.display=='none')return;list.textContent='';labe
   row.append(btn('Be allies',()=>{send(k,'req');say('Ally request sent to '+p.n)}),btn('Declare war',()=>{rel[k]='war';send(k,'war');refresh()}))}}
 const dip=btn('Diplomacy',()=>{list.style.display=list.style.display=='none'?'block':'none';refresh()});$('top').prepend(dip);
 setInterval(()=>{if(state=='menu')list.style.display=ask.style.display='none'},300);
-if(net){net.on('connect',()=>{net.subscribe(B+'p/+');net.subscribe(B+'m/'+id);net.subscribe(B+'k');net.subscribe(B+'b')});
+if(net){net.on('connect',()=>{net.subscribe(B+'p/+');net.subscribe(B+'m/'+id);net.subscribe(B+'k');net.subscribe(B+'b');net.subscribe(B+'g')});
  net.on('message',(topic,raw)=>{if(raw.length>9000)return;let m;try{m=JSON.parse(raw)}catch(e){return}if(!m||m.id==id||!/^[a-z0-9]{4,12}$/.test(m.id))return;
   const n=String(m.n).slice(0,16),k=m.id;
+  if(topic==B+'g'){window.bugSync&&bugSync(k,m);return}
   if(topic==B+'b'){for(const k of(m.gone||[])){const i=balls.findIndex(b=>b.k===k);if(i>=0)balls.splice(i,1);had.delete(k);dead.add(k)}
    for(const q of(m.add||[])){const[k,x,y,top]=q;if(typeof k=='string'&&[x,y,top].every(Number.isFinite)&&!dead.has(k)&&!balls.some(b=>b.k===k))balls.push({k,x,y,top})}return}
   if(topic==B+'k'){feed(n+' was killed by '+String(m.by).slice(0,16));return}
@@ -288,6 +289,7 @@ if(net){net.on('connect',()=>{net.subscribe(B+'p/+');net.subscribe(B+'m/'+id);ne
   else if(m.type=='break'){delete rel[k];say(n+' broke the alliance')}
   else if(m.type=='alert'){if(rel[k]=='ally')feed(String(m.d).slice(0,16)+' is attacking your ally '+n)}
   else if(m.type=='khit'){if(rel[k]=='war'&&m.d)window.kidHit(m.d,n)}
+  else if(m.type=='bhit'){window.bugHit&&bugHit(m.d)}
   else if(m.type=='hit'&&rel[k]=='war'&&state=='play'){me.hp-=Math.max(0,Math.min(40,+m.d||0))*(S.sel==9?.3:1);lastHit={n,at:Date.now()};warn(k,n)}refresh()})}
 let beat=0;setInterval(()=>{if(net&&net.connected&&state!='menu'&&me){const d={id,n:name(),q:Date.now(),x:me.x|0,y:me.y|0,a:+me.a.toFixed(2),alt:me.alt|0,s:S.sel,w:fly()?1:0,h:nest?[nest.x|0,nest.y|0]:0};
   if(++beat%3==0)d.c=kids.slice(0,90).map(k=>[k.x|0,k.y|0,+k.a.toFixed(1),k.c,k.air|0,k.uid||(k.uid=1+Math.random()*1e9|0)]);net.publish(B+'p/'+id,JSON.stringify(d))}
@@ -324,13 +326,13 @@ setInterval(()=>{if(!net||!net.connected||state=='menu')return;const now=new Set
  const gone=[...had].filter(k=>!now.has(k));gone.forEach(k=>dead.add(k));had.clear();now.forEach(k=>had.add(k));
  const out=++tick%8?fresh:balls.filter(b=>b.k.startsWith(id)),pack=o=>net.publish(B+'b',JSON.stringify(Object.assign({id,n:name()},o)));
  if(gone.length)pack({gone:gone.slice(0,200)});for(let i=0;i<out.length;i+=80)pack({add:out.slice(i,i+80).map(b=>[b.k,b.x|0,b.y|0,b.top|0])})},700);
-window.online={peers,send,rel};
+window.online={peers,send,rel,id,pub:d=>net&&net.publish(B+'g',JSON.stringify(d))};
 const crown=b=>{const gm2=new X.MeshStandardMaterial({color:0xffc21a,metalness:.7,roughness:.25}),put=(q,x,y,z)=>{const o=new X.Mesh(q,gm2);o.position.set(x,y,z);b.add(o);return o};for(let i=0;i<6;i++)put(new X.ConeGeometry(1.3,5,5),11+Math.cos(i*1.047)*3.6,19,Math.sin(i*1.047)*3.6);put(new X.TorusGeometry(3.8,1,6,16),11,16.5,0).rotation.x=Math.PI/2};
 const outline=(b,col)=>{const mask=new X.MeshBasicMaterial({colorWrite:false,depthTest:false,depthWrite:false,stencilWrite:true,stencilRef:1,stencilZPass:X.ReplaceStencilOp}),edge=new X.MeshBasicMaterial({color:col,fog:false,depthTest:false,depthWrite:false,stencilWrite:true,stencilRef:1,stencilFunc:X.NotEqualStencilFunc}),list=[];b.traverse(o=>{if(o.isMesh&&!o.material.transparent)list.push(o)});
  for(const o of list){const thin=o.geometry.type=='CylinderGeometry',a=new X.Mesh(o.geometry,mask),e2=new X.Mesh(o.geometry,edge);a.renderOrder=997;e2.renderOrder=998;e2.scale.set(thin?2.4:1.3,thin?1.05:1.3,thin?2.4:1.3);o.add(a,e2)}};
 const warned={};function warn(a,who){if(Date.now()-(warned[a]||0)<6000)return;warned[a]=Date.now();for(const q in rel)if(rel[q]=='ally'&&q!=a)send(q,'alert',who)}
 // food bar and version
-const d4=draw;draw=()=>{d4();if(state=='menu'){text('v2.3',30,VH-10,12);return}const f=S.food||0;g.fillStyle='#000';g.fillRect(10,26,150,10);g.fillStyle='#f5a623';g.fillRect(10,26,Math.min(150,f*1.5),10);$('coins').textContent=S.coins+' DNA'};
+const d4=draw;draw=()=>{d4();if(state=='menu'){text('v2.4',30,VH-10,12);return}const f=S.food||0;g.fillStyle='#000';g.fillRect(10,26,150,10);g.fillStyle='#f5a623';g.fillRect(10,26,Math.min(150,f*1.5),10);$('coins').textContent=S.coins+' DNA'};
 })();
 
 ;(()=>{const X=THREE,M=c=>new X.MeshStandardMaterial({color:c,roughness:.9});
@@ -464,7 +466,7 @@ let tick=0;const u=update;update=dt=>{const old=kids.map(k=>[k,k.x,k.y]);u(dt);
 window.kidHit=(v,who)=>{const k=kids.find(q=>q.uid===v.u);if(!k)return;const d=Math.max(0,Math.min(40,+v.d||0))*(S.sel==9?.3:1);k.hp=(k.hp??100)-d;if(v.e==5)k.burn=4;if(v.e==8)k.burn=5;if(k.hp<=0){kids=kids.filter(q=>q!==k);feed(who+' killed your '+CN[k.c])}}})();
 
 ;(()=>{let t0=0;const pl=$('play').onclick;$('play').onclick=()=>{pl();t0=t};
-window.daylight=()=>{const q=(t-t0)%240;return q<100?1:q<120?1-(q-100)/20:q<220?0:(q-220)/20};
+window.daylight=()=>{const q=t%240;return q<100?1:q<120?1-(q-100)/20:q<220?0:(q-220)/20};
 // walking up a steep wall is a slow climb unless you can fly
 const u=update;update=dt=>{const x=me.x,y=me.y,h=hy(x,y);u(dt);if(fly()||me.alt>2)return;const rise=hy(me.x,me.y)-h,run=Math.hypot(me.x-x,me.y-y);if(run>0&&run<20&&rise>run*.7&&rise>30*dt){const f=30*dt/rise;me.x=x+(me.x-x)*f;me.y=y+(me.y-y)*f;me.climbing=me.scurry=true}};
 // close button for the DNA bubble panel
@@ -478,3 +480,21 @@ const st=document.createElement('style');st.textContent='.side{width:136px!impor
 // spawn and respawn at a random safe spot
 ;(()=>{const move2=()=>{for(let i=0;i<60;i++){const p={x:300+Math.random()*(W-600),y:300+Math.random()*(W-600)};if(water.some(o=>D(o,p)<o.r+60)||trees.some(o=>D(o,p)<o.r+60))continue;me.x=p.x;me.y=p.y;me.alt=0;return}};
 const pl=$('play').onclick;$('play').onclick=()=>{pl();move2()};const u=update;update=dt=>{const hp=me.hp;u(dt);if(me.hp==100&&hp<=40)move2()}})();
+
+// one clock for everyone, and one shared set of bugs run by a single player's phone
+;(()=>{const clock=()=>t=Date.now()/1000%72000,remote=new Map(),gone=new Set(),pending={};let lastQ=0,from='',beat=0;
+const host=()=>{const o=window.online;return o?[o.id,...o.peers.keys()].sort()[0]:null},mine=()=>!window.online||host()==online.id,uid=b=>b.id||(b.id=1+Math.random()*1e9|0);
+window.bugSync=(k,m)=>{if(k!=host()||!Array.isArray(m.g))return;if(k!=from){from=k;lastQ=0;remote.clear()}if(m.q<=lastQ)return;lastQ=m.q;const seen=new Set();
+ for(const a of m.g.slice(0,90)){if(!Array.isArray(a)||!a.every(Number.isFinite))continue;const[i,x,y,hp,max,big,ang]=a;if(gone.has(i))continue;seen.add(i);let b=remote.get(i);
+  if(!b)remote.set(i,b={id:i,x,y,hp,max,big:!!big,r:big?24:10,a:ang,burn:0,poison:0,slow:0,stun:0,cd:0});b.tx=x;b.ty=y;b.a=ang;b.hp=Math.min(b.hp,hp)}
+ for(const i of remote.keys())if(!seen.has(i))remote.delete(i)};
+window.bugHit=list=>{if(!mine()||!Array.isArray(list))return;for(const[i,d]of list.slice(0,60)){const b=bugs.find(q=>q.id===i);if(!b||!(d>0))continue;b.hp-=Math.min(400,d);if(b.hp<=0)b.dead=1}};
+const h0=hit;hit=(b,d)=>{h0(b,d);if(!mine()&&b.id){pending[b.id]=(pending[b.id]||0)+d;if(b.dead){gone.add(b.id);remote.delete(b.id);if(gone.size>500)gone.clear()}}};
+const u=update;update=dt=>{clock();const own=mine(),old=own?bugs.map(b=>[b,b.x,b.y]):null;u(dt);clock();const o=window.online;if(!o)return;
+ if(own){// bugs chase whichever player is closest
+  for(const[b,x,y]of old){if(b.dead||b.stun>0)continue;let p=null,bd=Math.min(170,Math.hypot(me.x-x,me.y-y));for(const q of o.peers.values()){const d=Math.hypot(q.x-x,q.y-y);if(d<bd&&(q.alt||0)<30){bd=d;p=q}}
+   if(p){b.a=Math.atan2(p.y-y,p.x-x);const sp=(b.big?55:75)*(b.slow>0?.3:1)*(bd>b.r+8?dt:0);b.x=x+Math.cos(b.a)*sp;b.y=y+Math.sin(b.a)*sp}}}
+ else if(from==host()){const e=Math.min(1,dt*10);for(const b of remote.values()){b.x+=(b.tx-b.x)*e;b.y+=(b.ty-b.y)*e}bugs=[...remote.values()].filter(b=>!b.dead)}};
+setInterval(()=>{const o=window.online;if(!o||state=='menu'||!me)return;
+ if(mine()){if(!o.peers.size)return;const who=[me,...o.peers.values()];o.pub({id:o.id,q:Date.now(),g:bugs.filter(b=>!b.dead&&who.some(p=>Math.hypot(p.x-b.x,p.y-b.y)<600)).slice(0,90).map(b=>[uid(b),b.x|0,b.y|0,Math.ceil(b.hp),b.max|0,b.big?1:0,+b.a.toFixed(1)])})}
+ else{const list=Object.entries(pending).slice(0,60).map(([i,d])=>[+i,+d.toFixed(1)]);if(list.length){o.send(host(),'bhit',list);for(const[i]of list)delete pending[i]}}},220)})();
