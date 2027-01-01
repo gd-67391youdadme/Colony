@@ -20,10 +20,11 @@ function insect(k,col,Q){const G=new X.Group(),bee=k==8,wasp=k==9,term=k==6||k==
  add(G,ball,bee?pale:skin,1,10,0,6,bee?5.5:3.8,bee?5.5:4);
  let hs=k==4?1.25:term?1.35:1;add(G,ball,skin,11,10.5,0,6*hs,4.6*hs,5.4*hs);
  for(let s of[-1,1]){add(G,ball,mat('#050505',.05),13,12,s*5*hs,2.2,2.2,1.4);
-  if(k!=7){rod(G,V(15*hs,9,s*3),V(21*hs,8,s*4),k==4?1.6:1,dark);rod(G,V(21*hs,8,s*4),V(23*hs,8,s),.8,dark)}
+  if(k!=7){const J=new X.Group();J.position.set(15*hs,9,s*3);rod(J,V(0,0,0),V(6*hs,-1,s),k==4?1.6:1,dark);rod(J,V(6*hs,-1,s),V(8*hs,-1,-s*2),.8,dark);G.add(J);(G.jaws||(G.jaws=[])).push([J,s])}
   rod(G,V(14,13,s*2),V(19,19,s*8),.55,dark);rod(G,V(19,19,s*8),V(27,13,s*11),.4,skin)}
  if(k==7&&!Q)rod(G,V(16,11,0),V(27,11,0),2.2,skin);
  if(k==2){for(let s of[-1,1]){rod(G,V(1,13,s*2),V(-1,17,s*4),.8,skin);rod(G,V(9,14,s*3),V(8,18,s*5),.8,skin)}leaf(G,6,27,0,13,0).rotation.x=1.45}
+ if([4,5,8,9].includes(k)){const st=new X.Group();st.position.set(-19,9,0);rod(st,V(0,0,0),V(-5,-4,0),2,dark);rod(st,V(-5,-4,0),V(-2,-9,0),1.3,dark);rod(st,V(-2,-9,0),V(7,-9,0),.6,mat('#fff2c0',.1));st.visible=false;G.add(st);G.sting=st}
  G.legs=[];let n=0,len=k==3?1.25:term?.8:1;
  for(let i of[-1,0,1])for(let s of[-1,1]){let L=new X.Group();L.position.set(1+i*3,8,s*3);let a=V(i*5,5,s*8*len),b=V(i*10,-5,s*13*len);
   rod(L,V(0,0,0),a,1,skin);rod(L,a,b,.7,skin);rod(L,b,V(i*12+2,-8,s*16*len),.45,dark);L.ph=(n++%3==0||n==6)?0:3.14;G.add(L);G.legs.push(L)}
@@ -63,7 +64,9 @@ function build(){window.rods=[];built=ground;cache=new Map();hero=nestObj=null;h
  grass.receiveShadow=true;scene.add(grass);
  let p=new X.BufferGeometry(),a=new Float32Array(3600);for(let i=0;i<3600;i+=3){a[i]=R()*600-300;a[i+1]=R()*300;a[i+2]=R()*600-300}p.setAttribute('position',new X.BufferAttribute(a,3));rain=new X.Points(p,new X.PointsMaterial({color:0xbbd8ff,size:2}));scene.add(rain);hills(f)}
 function pose(o,x,z,a,moving,fly){o.position.set(x,(state=='menu'?0:surf(x,z))+(o===hero?me.alt||0:o.air||0),z);o.rotation.y=-a;o.wings.visible=fly;if(o.air>2)fly=true;
- o.wings.children.forEach((w,i)=>w.rotation.x=fly&&(o!==hero||me.alt>2)?Math.sin(t*60)*.5*(i?1:-1):0);let up=(o===hero&&me.alt>2)||o.air>2;o.rotation.order='YZX';o.rotation.z=o===hero&&me.climbing?1.35:0;if(o===hero&&biteT>0){const q=Math.sin((.25-biteT)/.25*3.14);o.rotation.z-=q*.4;o.position.x+=Math.cos(a)*q*10;o.position.z+=Math.sin(a)*q*10}for(let l of o.legs){let q=Math.sign(l.position.z);l.rotation.y=up?-q*1.1:moving?Math.sin(t*18+l.ph)*.35:0;l.scale.y=up?.35:1;if(o===hero&&me.climbing){l.scale.y=1;l.rotation.y=me.scurry?Math.sin(t*22+l.ph)*.65:0}}o.rotation.x=o===hero&&me.climbing&&me.scurry?Math.sin(t*11)*.14:0;}
+ o.wings.children.forEach((w,i)=>w.rotation.x=fly&&(o!==hero||me.alt>2)?Math.sin(t*60)*.5*(i?1:-1):0);let up=(o===hero&&me.alt>2)||o.air>2;o.rotation.order='YZX';o.rotation.z=o===hero&&me.climbing?1.35:0;if(o===hero&&biteT>0){const q=Math.sin((.5-biteT)/.5*3.14);o.rotation.z-=q*.4;o.position.x+=Math.cos(a)*q*10;o.position.z+=Math.sin(a)*q*10}for(let l of o.legs){let q=Math.sign(l.position.z);l.rotation.y=up?-q*1.1:moving?Math.sin(t*18+l.ph)*.35:0;l.scale.y=up?.35:1;if(o===hero&&me.climbing){l.scale.y=1;l.rotation.y=me.scurry?Math.sin(t*22+l.ph)*.65:0}}o.rotation.x=o===hero&&me.climbing&&me.scurry?Math.sin(t*11)*.14:0;const p=o===hero?(biteT>0?1-biteT/.5:0):o.atk||0;
+ if(o.jaws)for(const[J,s]of o.jaws)J.rotation.y=!p?0:p<.5?-s*Math.sin(p*3.14)*.9:s*.3*Math.sin((1-p)*3.14);
+ if(o.sting){const q=p>.4?Math.sin((p-.4)/.6*3.14):0;o.sting.visible=q>0;o.sting.position.x=-19+q*12;o.sting.rotation.z=q*.5;o.rotation.z-=q*.45}}
 function actor(key,make){let o=cache.get(key);if(!o){o=make();cache.set(key,o);scene.add(o)}o.seen=t;return o}
 function hud(){g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();for(let[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){g.moveTo(VW/2+a*4,VH/2+b*4);g.lineTo(VW/2+a*12,VH/2+b*12)}g.stroke();g.fillStyle='#000';g.fillRect(10,10,150,12);g.fillStyle='#5d5';g.fillRect(10,10,1.5*Math.max(0,me.hp),12);if(state=='pause')text('Paused',VW/2,VH/2,40)}
 draw=()=>{let w=innerWidth,h=innerHeight;ren.setSize(w,h,false);cam3.aspect=w/h;cam3.updateProjectionMatrix();g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,VW,VH);
@@ -74,8 +77,8 @@ draw=()=>{let w=innerWidth,h=innerHeight;ren.setSize(w,h,false);cam3.aspect=w/h;
  else{if(built!==ground)build();
   let key=S.sel+'';if(heroKey!==key){if(hero)scene.remove(hero);heroKey=key;scene.add(hero=insect(S.sel,0,true));for(let i=0;i<6;i++){let a=i*1.047;add(hero,new X.ConeGeometry(1.3,5,5),mat('#ffce2e',.2,{metalness:.8}),11+Math.cos(a)*3.6,19,Math.sin(a)*3.6)}let cr=add(hero,new X.TorusGeometry(3.8,1,6,16),mat('#ffce2e',.2,{metalness:.8}),11,16.5,0);cr.rotation.x=Math.PI/2;hero.scale.setScalar(1.2)}
   let moving=joy&&(joy.dx||joy.dy)&&state=='play';pose(hero,me.x,me.y,me.a,moving,fly());
-  for(let b of bugs){if(D(b,me)>500)continue;let o=actor(b,()=>{let m=insect(b.big?4:0,b.big?'#2c1840':'#3e5a1c');m.scale.setScalar(b.r/13);return m});pose(o,b.x,b.y,b.a,state=='play',false)}
-  for(let k of kids){let o=actor(k,()=>{let m=insect(S.sel);m.scale.setScalar(.5+k.c*.13);return m});o.air=k.air||0;pose(o,k.x,k.y,k.a,!k.rest,k.c==4||S.sel>7)}
+  for(let b of bugs){if(D(b,me)>500)continue;let o=actor(b,()=>{let m=insect(b.big?4:0,b.big?'#2c1840':'#3e5a1c');m.scale.setScalar(b.r/13);return m});o.atk=state=='play'&&D(b,me)<b.r+24?(t*1.8)%1:0;pose(o,b.x,b.y,b.a,state=='play',false)}
+  for(let k of kids){let o=actor(k,()=>{let m=insect(S.sel);m.scale.setScalar(.5+k.c*.13);return m});o.air=k.air||0;o.atk=bugs.some(b=>D(b,k)<b.r+24)?(t*1.8+k.c*.2)%1:0;pose(o,k.x,k.y,k.a,!k.rest,k.c==4||S.sel>7)}
   for(let[k,o]of cache)if(o.seen!==t){scene.remove(o);cache.delete(k)}
   let nk=nest?nest.x+','+nest.y:'';if(nk!==nestKey){if(nestObj)scene.remove(nestObj);nestKey=nk;if(nest){scene.add(nestObj=home(S.sel));nestObj.position.set(nest.x,hh(nest.x,nest.y),nest.y)}}
   while(holeN<holes.length){let o=holes[holeN++];add(scene,ball,mat('#090502',1),o.x,hh(o.x,o.y)+1,o.y,18,1.5,18);let rim=add(scene,new X.TorusGeometry(21,7,7,18),mat('#6b4427',1,{flatShading:true}),o.x,hh(o.x,o.y)+2,o.y);rim.rotation.x=Math.PI/2}
@@ -309,7 +312,7 @@ setInterval(()=>{if(!net||!net.connected||state=='menu')return;const now=new Set
 window.online={peers,send,rel};
 const warned={};function warn(a,who){if(Date.now()-(warned[a]||0)<6000)return;warned[a]=Date.now();for(const q in rel)if(rel[q]=='ally'&&q!=a)send(q,'alert',who)}
 // food bar and version
-const d4=draw;draw=()=>{d4();if(state=='menu'){text('v1.7',30,VH-10,12);return}const f=S.food||0;g.fillStyle='#000';g.fillRect(10,26,150,10);g.fillStyle='#f5a623';g.fillRect(10,26,Math.min(150,f*1.5),10);text('Food '+f,190,35,11);$('coins').textContent=S.coins+' DNA'};
+const d4=draw;draw=()=>{d4();if(state=='menu'){text('v1.8',30,VH-10,12);return}const f=S.food||0;g.fillStyle='#000';g.fillRect(10,26,150,10);g.fillStyle='#f5a623';g.fillRect(10,26,Math.min(150,f*1.5),10);text('Food '+f,190,35,11);$('coins').textContent=S.coins+' DNA'};
 })();
 
 ;(()=>{const X=THREE,M=c=>new X.MeshStandardMaterial({color:c,roughness:.9});
@@ -356,7 +359,7 @@ window.feed=txt=>{const d=document.createElement('div');d.textContent=txt;fd.app
 // every hit counts; kills give food by size, and the body falls over
 const h0=hit;hit=(b,d)=>{const hp=b.hp,dead=b.dead;h0(b,d);if(dead)return;dmg+=Math.max(0,Math.min(hp,d));
  if(b.dead){const f=Math.max(1,Math.round(b.max/20));S.food=(S.food||0)+f;save();say('+'+f+' food and DNA');corpses.push({x:b.x,y:b.y,a:b.a,r:b.r,big:b.big,age:0})}};
-$('bite').addEventListener('click',()=>biteT=.25);
+$('bite').addEventListener('click',()=>biteT=.5);
 // dirt blocks: build in front of you, at your own height, to make bridges
 $('sp').onclick=()=>{if(me.alt>40)return say('Land first');const x=me.x+Math.cos(me.a)*34,y=me.y+Math.sin(me.a)*34,old=balls.filter(b=>D(b,{x,y})<14),top=old.length?Math.max(...old.map(b=>b.top||0))+12:surf(me.x,me.y)+me.alt+(balls.some(b=>D(b,me)<19)?0:8);
  balls.push({x,y,top})};
@@ -423,8 +426,9 @@ setInterval(()=>{if(!$('rst')||$('gv'))return;$('rst').insertAdjacentHTML('after
 ;(()=>{window.capX=i=>Math.min(100,cap(i)+(S.capUp||0));
 const pn=document.createElement('div');pn.style.cssText='position:fixed;left:50%;top:60px;transform:translateX(-50%);z-index:14;display:none;flex-direction:column;gap:6px;background:#10233aee;padding:10px;border-radius:10px';document.body.appendChild(pn);
 const mk=fn=>{const b=document.createElement('button');b.onclick=()=>{fn();save();show2()};pn.appendChild(b);return b};
-const a=mk(()=>{S.capUp=Math.min(98,(S.capUp||0)+1)}),d=mk(()=>{S.digUp=Math.min(39,(S.digUp||0)+1)});
-function show2(){const c1=S.capUp||0,z=1+(S.digUp||0);a.textContent=c1>=98?'Colony cap: MAX 100':'Upgrade cap +1 (now +'+c1+')';d.textContent=z>=40?'Dig size: MAX 40':'Upgrade dig size +1 (now '+z+')'}
+const cost=(l,n)=>Math.round(2000*Math.pow(2500,l/(n-1))/100)*100,buy=(key,n)=>{const l=S[key]||0;if(l>=n)return;const c2=cost(l,n);if(S.coins<c2)return say('You need '+(c2-S.coins).toLocaleString()+' more DNA');S.coins-=c2;S[key]=l+1;say('Upgraded')};
+const a=mk(()=>buy('capUp',98)),d=mk(()=>buy('digUp',39));
+function show2(){const c1=S.capUp||0,z=1+(S.digUp||0);a.textContent=c1>=98?'Colony cap: MAX 100':'Cap +1 (now +'+c1+') · '+cost(c1,98).toLocaleString()+' DNA';d.textContent=z>=40?'Dig size: MAX 40':'Dig size +1 (now '+z+') · '+cost(z-1,39).toLocaleString()+' DNA'}
 $('pause').textContent='Upgrade';$('pause').onclick=()=>{pn.style.display=pn.style.display=='none'?'flex':'none';show2()};
 setInterval(()=>{if(state=='menu')pn.style.display='none'},300);
 // at war: every worker, major and drone goes after the enemy queen
