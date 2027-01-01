@@ -287,11 +287,12 @@ if(net){net.on('connect',()=>{net.subscribe(B+'p/+');net.subscribe(B+'m/'+id);ne
   else if(m.type=='gift'){const q=Math.floor(+m.d);if(n=='spryreb'&&q>0&&q<=1e6){S.coins+=q;save();say('spryreb gave you '+q+' DNA')}}
   else if(m.type=='break'){delete rel[k];say(n+' broke the alliance')}
   else if(m.type=='alert'){if(rel[k]=='ally')feed(String(m.d).slice(0,16)+' is attacking your ally '+n)}
+  else if(m.type=='khit'){if(rel[k]=='war'&&m.d)window.kidHit(m.d,n)}
   else if(m.type=='hit'&&rel[k]=='war'&&state=='play'){me.hp-=Math.max(0,Math.min(40,+m.d||0))*(S.sel==9?.3:1);lastHit={n,at:Date.now()};warn(k,n)}refresh()})}
 let beat=0;setInterval(()=>{if(net&&net.connected&&state!='menu'&&me){const d={id,n:name(),q:Date.now(),x:me.x|0,y:me.y|0,a:+me.a.toFixed(2),alt:me.alt|0,s:S.sel,w:fly()?1:0,h:nest?[nest.x|0,nest.y|0]:0};
-  if(++beat%3==0)d.c=kids.slice(0,90).map(k=>[k.x|0,k.y|0,+k.a.toFixed(1),k.c,k.air|0]);net.publish(B+'p/'+id,JSON.stringify(d))}
+  if(++beat%3==0)d.c=kids.slice(0,90).map(k=>[k.x|0,k.y|0,+k.a.toFixed(1),k.c,k.air|0,k.uid||(k.uid=1+Math.random()*1e9|0)]);net.publish(B+'p/'+id,JSON.stringify(d))}
  let gone=false;for(const[k,p]of peers)if(Date.now()-p.at>5000){peers.delete(k);gone=true}if(gone)refresh()},100);
-$('bite').addEventListener('click',()=>{for(const[k,p]of peers)if(rel[k]=='war'&&D(p,me)<55)send(k,'hit',T[S.sel][4])});
+$('bite').addEventListener('click',()=>{for(const[k,p]of peers)if(rel[k]=='war'){if(D(p,me)<55&&Math.abs((p.alt||0)-me.alt)<30)send(k,'hit',T[S.sel][4]);for(const a of p.c||[])if(Math.hypot(a[0]-me.x,a[1]-me.y)<35&&Math.abs((a[4]||0)-me.alt)<30){send(k,'khit',{u:a[5],d:T[S.sel][4],e:S.sel});break}}});
 const tag=(txt,col,through)=>{const v=document.createElement('canvas');v.width=256;v.height=128;const q=v.getContext('2d');q.textAlign='center';q.fillStyle=col;q.strokeStyle='#000';q.lineWidth=5;q.font='bold 34px sans-serif';q.strokeText(txt,128,45);q.fillText(txt,128,45);
  if(through){q.beginPath();q.moveTo(100,62);q.lineTo(156,62);q.lineTo(128,112);q.fill();q.stroke()}
  const sp=new X.Sprite(new X.SpriteMaterial({map:new X.CanvasTexture(v),fog:false,depthTest:!through,sizeAttenuation:false,transparent:true}));sp.scale.set(.2,.1,1);sp.position.y=55;sp.renderOrder=999;return sp};
@@ -329,7 +330,7 @@ const outline=(b,col)=>{const mask=new X.MeshBasicMaterial({colorWrite:false,dep
  for(const o of list){const thin=o.geometry.type=='CylinderGeometry',a=new X.Mesh(o.geometry,mask),e2=new X.Mesh(o.geometry,edge);a.renderOrder=997;e2.renderOrder=998;e2.scale.set(thin?2.4:1.3,thin?1.05:1.3,thin?2.4:1.3);o.add(a,e2)}};
 const warned={};function warn(a,who){if(Date.now()-(warned[a]||0)<6000)return;warned[a]=Date.now();for(const q in rel)if(rel[q]=='ally'&&q!=a)send(q,'alert',who)}
 // food bar and version
-const d4=draw;draw=()=>{d4();if(state=='menu'){text('v2.2',30,VH-10,12);return}const f=S.food||0;g.fillStyle='#000';g.fillRect(10,26,150,10);g.fillStyle='#f5a623';g.fillRect(10,26,Math.min(150,f*1.5),10);$('coins').textContent=S.coins+' DNA'};
+const d4=draw;draw=()=>{d4();if(state=='menu'){text('v2.3',30,VH-10,12);return}const f=S.food||0;g.fillStyle='#000';g.fillRect(10,26,150,10);g.fillStyle='#f5a623';g.fillRect(10,26,Math.min(150,f*1.5),10);$('coins').textContent=S.coins+' DNA'};
 })();
 
 ;(()=>{const X=THREE,M=c=>new X.MeshStandardMaterial({color:c,roughness:.9});
@@ -355,7 +356,7 @@ const u=update;update=dt=>{const alt=me.alt||0,moving=joy&&(joy.dx||joy.dy);u(dt
   if(moving&&to>-.4)me.vy=80;else if(moving&&alt>0){me.alt=Math.max(0,alt-90*dt);me.vy=0}else if(alt>0){me.alt=alt;me.vy=0}}
  if(lock)me.a=Math.atan2(-Math.cos(yaw),-Math.sin(yaw));
  hatch=hatch.filter(e=>{e.left-=dt;if(e.left>0||!nest)return true;kids.push({x:nest.x,y:nest.y,a:0,c:e.c});say(CN[e.c]+' hatched');return false});
- kids.forEach((k,i)=>{const air=S.sel>7?(me.alt>25||Math.sin(t/7+i)>0):k.c==4&&(t+i*7)%40<32;const want=air?Math.max(38,me.alt+28)+Math.sin(t*4+i)*4:0;k.air=(k.air||0)+(want-(k.air||0))*Math.min(1,dt*2)})};
+ kids.forEach((k,i)=>{const air=S.sel>7?(t+i*7)%40<32:k.c==4&&(t+i*7)%40<32;const want=air?38+Math.sin(t*4+i)*4:0;k.air=(k.air||0)+(want-(k.air||0))*Math.min(1,dt*2)})};
 rockList=[];
 // corn field, flowers and visible eggs
 let world,eggs=[];const prev=X.Scene.prototype.onBeforeRender;X.Scene.prototype.onBeforeRender=function(...a){prev.apply(this,a);if(state=='menu')return;
@@ -436,9 +437,11 @@ let last=0;const prev=X.Scene.prototype.onBeforeRender;X.Scene.prototype.onBefor
  // food and leaves held in the jaws
  for(const k of kids)if(k.g){const sz=.5+k.c*.13;k.g.scale.setScalar(sz);k.g.rotation.y=-k.a;k.g.position.set(k.x,surf(k.x,k.y)+(k.air||0),k.y);const f=k.g.children[0];if(f)f.position.set(23,S.sel==2?16:8,0)}};
 // give DNA to another player (spryreb bubble)
-setInterval(()=>{if(!$('rst')||$('gv'))return;$('rst').insertAdjacentHTML('afterend','<br><button id="gv" style="margin-top:6px">Give other user DNA coins</button><div id="gp" style="display:none"><input id="gs" placeholder="Search player name" style="width:160px;padding:6px;user-select:text;-webkit-user-select:text"><br><input id="ga" type="number" inputmode="numeric" placeholder="DNA amount" style="width:160px;padding:6px"><div id="gl" style="max-height:90px;overflow:auto"></div></div>');
- const list=()=>{const q=$('gs').value.toLowerCase(),L=$('gl');L.textContent='';for(const[k,p]of window.online?online.peers:[])if(p.n.includes(q)){const b=document.createElement('button');b.textContent='Give to '+p.n;b.onclick=()=>{const n=Math.floor(+$('ga').value);if(!(n>0&&n<=1e6))return say('Enter 1 to 1,000,000');online.send(k,'gift',n);say('Sent '+n+' DNA to '+p.n)};L.appendChild(b)}if(!L.firstChild)L.textContent='No matching player in game'};
- $('gv').onclick=()=>{$('gp').style.display='block';list()};$('gs').oninput=list},500)})();
+setInterval(()=>{if(!$('rst'))return;if(!$('gv')){const p=$('rst').parentElement;p.style.maxHeight='calc(100vh - 80px)';p.style.overflowY='auto';p.style.touchAction='pan-y';
+  $('rst').insertAdjacentHTML('afterend','<div id="gv" style="margin-top:8px"><b>Give another player DNA</b><br><select id="gs" style="width:180px;padding:8px"></select><br><input id="ga" type="number" inputmode="numeric" placeholder="DNA amount" style="width:110px;padding:8px"> <button id="gb">Enter</button></div>');
+  const give=()=>{const k=$('gs').value,q=window.online&&online.peers.get(k),n=Math.floor(+$('ga').value);if(!q)return say('Pick a player who is in the game');if(!(n>0&&n<=1e6))return say('Enter 1 to 1,000,000');online.send(k,'gift',n);say('Sent '+n+' DNA to '+q.n);$('ga').value=''};$('gb').onclick=give;$('ga').onkeydown=e=>{if(e.key=='Enter')give()}}
+ const sel=$('gs'),list=window.online?[...online.peers]:[],key=list.map(([k,q])=>k+q.n).join();if(sel.dataset.k===key&&sel.options.length)return;sel.dataset.k=key;const was=sel.value;sel.textContent='';
+ if(!list.length)sel.add(new Option('No players in game',''));for(const[k,q]of list)sel.add(new Option(q.n,k));if(list.some(([k])=>k==was))sel.value=was},700)})();
 
 ;(()=>{window.capX=i=>Math.min(100,cap(i)+(S.capUp||0));
 const pn=document.createElement('div');pn.style.cssText='position:fixed;left:50%;top:60px;transform:translateX(-50%);z-index:14;display:none;flex-direction:column;gap:6px;background:#10233aee;padding:10px;border-radius:10px';document.body.appendChild(pn);
@@ -448,11 +451,17 @@ const a=mk(()=>buy('capUp',98)),d=mk(()=>buy('digUp',39));
 function show2(){const c1=S.capUp||0,z=1+(S.digUp||0);a.textContent=c1>=98?'Colony cap: MAX 100':'Cap +1 (now +'+c1+') · '+cost(c1,98).toLocaleString()+' DNA';d.textContent=z>=40?'Dig size: MAX 40':'Dig size +1 (now '+z+') · '+cost(z-1,39).toLocaleString()+' DNA'}
 $('pause').textContent='Upgrade';$('pause').onclick=()=>{pn.style.display=pn.style.display=='none'?'flex':'none';show2()};
 setInterval(()=>{if(state=='menu')pn.style.display='none'},300);
-// at war: every worker, major and drone goes after the enemy queen
-let tick=0;const u=update;update=dt=>{const old=kids.map(k=>[k,k.x,k.y]);u(dt);const o=window.online;if(!o)return;
- const foes=[...o.peers].filter(([k])=>o.rel[k]=='war');if(!foes.length)return;const dmg2={};
- for(const[k,x,y]of old){let best=null,bd=900;for(const[id2,p]of foes){const q=Math.hypot(p.x-x,p.y-y);if(q<bd){bd=q;best=[id2,p]}}if(!best)continue;const p=best[1];k.a=Math.atan2(p.y-y,p.x-x);const step=bd>22?Math.min(170*dt,bd-22):0;k.x=x+Math.cos(k.a)*step;k.y=y+Math.sin(k.a)*step;k.load=false;k.rest=false;if(bd<35)dmg2[best[0]]=(dmg2[best[0]]||0)+(k.c>2?4:2)}
- tick+=dt;if(tick>.7){tick=0;for(const id2 in dmg2)o.send(id2,'hit',Math.min(40,dmg2[id2]))}}})();
+// at war: units hunt enemy queens and units; only flyers can reach targets in the air
+let tick=0;const u=update;update=dt=>{const old=kids.map(k=>[k,k.x,k.y]);u(dt);
+ for(const k of kids){k.hp??=100;if(k.burn>0){k.burn-=dt;k.hp-=6*dt}}kids=kids.filter(k=>k.hp>0);
+ const o=window.online;if(!o||state!='play')return;const targets=[];
+ for(const[pid,p]of o.peers)if(o.rel[pid]=='war'){targets.push({pid,x:p.x,y:p.y,h:p.alt||0});for(const a of p.c||[])targets.push({pid,u:a[5],x:a[0],y:a[1],h:a[4]||0})}
+ if(!targets.length)return;tick+=dt;const strike=tick>.8,queen={};if(strike)tick=0;
+ for(const[k,x,y]of old){if(!kids.includes(k))continue;const flyer=k.c==4||S.sel>7;let q=null,bd=700;for(const v of targets){if(!flyer&&v.h>25)continue;const d=Math.hypot(v.x-x,v.y-y);if(d<bd){bd=d;q=v}}if(!q)continue;
+  k.a=Math.atan2(q.y-y,q.x-x);const step=bd>22?Math.min(170*dt,bd-22):0;k.x=x+Math.cos(k.a)*step;k.y=y+Math.sin(k.a)*step;k.load=k.rest=false;if(flyer)k.air=q.h;
+  if(strike&&bd<35&&Math.abs((k.air||0)-q.h)<30){if(q.u)o.send(q.pid,'khit',{u:q.u,d:T[S.sel][4],e:S.sel});else queen[q.pid]=(queen[q.pid]||0)+T[S.sel][4]}}
+ for(const pid in queen)o.send(pid,'hit',Math.min(40,queen[pid]))};
+window.kidHit=(v,who)=>{const k=kids.find(q=>q.uid===v.u);if(!k)return;const d=Math.max(0,Math.min(40,+v.d||0))*(S.sel==9?.3:1);k.hp=(k.hp??100)-d;if(v.e==5)k.burn=4;if(v.e==8)k.burn=5;if(k.hp<=0){kids=kids.filter(q=>q!==k);feed(who+' killed your '+CN[k.c])}}})();
 
 ;(()=>{let t0=0;const pl=$('play').onclick;$('play').onclick=()=>{pl();t0=t};
 window.daylight=()=>{const q=(t-t0)%240;return q<100?1:q<120?1-(q-100)/20:q<220?0:(q-220)/20};
@@ -465,3 +474,7 @@ const st=document.createElement('style');st.textContent='.side{width:136px!impor
 // health and food numbers written inside their bars
 ;(()=>{const d=draw;draw=()=>{d();if(state=='menu')return;const bar=(y,fill,col,label)=>{g.fillStyle='#000';g.fillRect(10,y,150,16);g.fillStyle=col;g.fillRect(10,y,150*Math.max(0,Math.min(1,fill)),16);g.font='bold 12px sans-serif';g.textAlign='center';g.lineWidth=3;g.strokeStyle='#000';g.strokeText(label,85,y+12);g.fillStyle='#fff';g.fillText(label,85,y+12)};
  const hp=Math.ceil(Math.max(0,me.hp)),f=S.food||0;bar(8,hp/100,'#3fae3f','Health '+hp+' / 100');bar(28,f/150,'#d9820f','Food '+f.toLocaleString())}})();
+
+// spawn and respawn at a random safe spot
+;(()=>{const move2=()=>{for(let i=0;i<60;i++){const p={x:300+Math.random()*(W-600),y:300+Math.random()*(W-600)};if(water.some(o=>D(o,p)<o.r+60)||trees.some(o=>D(o,p)<o.r+60))continue;me.x=p.x;me.y=p.y;me.alt=0;return}};
+const pl=$('play').onclick;$('play').onclick=()=>{pl();move2()};const u=update;update=dt=>{const hp=me.hp;u(dt);if(me.hp==100&&hp<=40)move2()}})();
