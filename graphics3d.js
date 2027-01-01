@@ -235,7 +235,7 @@ const u3=update;update=dt=>{const x=me.x,y=me.y,still=!joy||!(joy.dx||joy.dy),ol
  for(const o of trees){const d=D(me,o),r=o.r+8;if(d<r&&d>0){me.x=o.x+(me.x-o.x)*r/d;me.y=o.y+(me.y-o.y)*r/d}}
  const seen=[0,0,0,0,0];kids.forEach((k,i)=>{const j=seen[k.c]++;if(!old[i])return;
   if(k.c<3&&work==1&&nest){const F=S.sel>7&&flowers.length&&flowers.slice().sort((a,b)=>D(a,nest)-D(b,nest))[(j+k.c*5)%12],an=F?Math.atan2(F.y-nest.y,F.x-nest.x):k.c*2.1+.5,L=F?Math.max(60,D(F,nest)):420,u=t+i*3.7,q=(Math.floor(u/14)*10+Math.min(u%14,10))*28-j*26;k.rest=u%14>10;const p=q<0?0:q%(2*L),back=p>L,d=back?2*L-p:p;
-   if(k.load&&!back&&q>0){S.food=(S.food||0)+1;save()}k.load=back;k.x=nest.x+Math.cos(an)*d;k.y=nest.y+Math.sin(an)*d;k.a=back?an+3.14:an}
+   if(k.haul&&!back){S.food=(S.food||0)+1;save()}k.haul=back;k.load=back;k.x=nest.x+Math.cos(an)*d;k.y=nest.y+Math.sin(an)*d;k.a=back?an+3.14:an}
   else if(k.c==4){[k.x,k.y]=old[i];const base=drn==1&&nest||me,prey=bugs.find(b=>D(b,drn==2?k:base)<(drn==2?600:drn?200:70)),to=prey||{x:base.x+Math.cos(j*1.6)*60,y:base.y+Math.sin(j*1.6)*60};
    k.a=Math.atan2(to.y-k.y,to.x-k.x);if(D(k,to)>18){k.x+=Math.cos(k.a)*150*dt;k.y+=Math.sin(k.a)*150*dt}if(prey&&D(k,prey)<prey.r+20)hit(prey,15*dt)}})};
 // jump higher to reach leaves
@@ -326,7 +326,7 @@ setInterval(()=>{if(!net||!net.connected||state=='menu')return;const now=new Set
 window.online={peers,send,rel};
 const warned={};function warn(a,who){if(Date.now()-(warned[a]||0)<6000)return;warned[a]=Date.now();for(const q in rel)if(rel[q]=='ally'&&q!=a)send(q,'alert',who)}
 // food bar and version
-const d4=draw;draw=()=>{d4();if(state=='menu'){text('v1.9',30,VH-10,12);return}const f=S.food||0;g.fillStyle='#000';g.fillRect(10,26,150,10);g.fillStyle='#f5a623';g.fillRect(10,26,Math.min(150,f*1.5),10);text('Food '+f,190,35,11);$('coins').textContent=S.coins+' DNA'};
+const d4=draw;draw=()=>{d4();if(state=='menu'){text('v2.0',30,VH-10,12);return}const f=S.food||0;g.fillStyle='#000';g.fillRect(10,26,150,10);g.fillStyle='#f5a623';g.fillRect(10,26,Math.min(150,f*1.5),10);text('Food '+f,190,35,11);$('coins').textContent=S.coins+' DNA'};
 })();
 
 ;(()=>{const X=THREE,M=c=>new X.MeshStandardMaterial({color:c,roughness:.9});
@@ -379,7 +379,7 @@ $('sp').onclick=()=>{if(me.alt>40)return say('Land first');const x=me.x+Math.cos
  balls.push({x,y,top})};
 const s0=surf;window.surf=(x,z)=>{let y=s0(x,z);for(const b of balls)if(b.top>y&&Math.hypot(x-b.x,z-b.y)<19)y=b.top;return y};
 const u=update;update=dt=>{biteT-=dt;const x=me.x,y=me.y,floor=surf(x,y),hp=me.hp,bug=bugs.find(b=>D(b,me)<b.r+20);u(dt);
- if(me.hp==100&&hp<=40){const by=lastHit&&Date.now()-lastHit.at<2000?lastHit.n:bug?(bug.big?'beetle':'bug'):'a bug';netDeath?netDeath(by):feed('You were killed by '+by);kids.forEach(k=>k.g&&(k.g.visible=false));kids=[];hatch=[];nest=null;S.food=0;me.marked=S.sel>7;save();lastHit=null;return}
+ if(me.hp==100&&hp<=40){const by=lastHit&&Date.now()-lastHit.at<2000?lastHit.n:bug?(bug.big?'beetle':'bug'):'a bug';netDeath?netDeath(by):feed('You were killed by '+by);kids.forEach(k=>k.g&&(k.g.visible=false));kids=[];hatch=[];nest=null;S.food=5;me.marked=S.sel>7;save();lastHit=null;return}
  const feet=floor+me.alt;if(balls.some(b=>b.top-feet>20&&D(b,me)<19&&D(b,me)<Math.hypot(b.x-x,b.y-y))){me.x=x;me.y=y;me.vy=90;me.climbing=me.scurry=true}
  const now=surf(me.x,me.y);if(me.alt>0||floor-now>10)me.alt=Math.max(0,feet-now)};
 const pl=$('play').onclick;$('play').onclick=()=>{balls=[];corpses=[];dmg=0;pl()};
@@ -399,7 +399,7 @@ const d=draw;draw=()=>{d();pad.style.display=state=='menu'?'none':'block';knob.s
 
 [0,500,2000,6000,12000,15000,30000,60000,90000,250000].forEach((p,i)=>T[i][1]=p);
 // every Play press starts with no food and no colony
-;(()=>{const pl=$('play').onclick;$('play').onclick=()=>{pl();S.food=0;kids=[];hatch=[];nest=null;held=null;save()}})();
+;(()=>{const pl=$('play').onclick;$('play').onclick=()=>{pl();S.food=5;kids=[];hatch=[];nest=null;held=null;save()}})();
 
 ;(()=>{const X=THREE,mats={},bits=[];
 const colour=(x,z)=>{const k=ground.width/W,d=ground.getContext('2d').getImageData(x*k|0,z*k|0,1,1).data;return(d[0]&240)<<16|(d[1]&240)<<8|(d[2]&240)};
